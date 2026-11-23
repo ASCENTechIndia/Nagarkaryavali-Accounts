@@ -94,8 +94,8 @@ const DEPARTMENT_ACCOUNT_MAP = {
   "अर्थ विभाग (इतर किरकोळ)": {
     deptId: 5,
     accountCodes: [
-      "45414210002", "1015200001", "3219200001",
-      "4319900001", "3515720001", "13015890001", "3247100001",
+      "45414210002", "1015200001", "03219200001",
+      "04319900001", "3515720001", "13015890001", "03247100001",
       "7613100001", "03116200001",
     ],
     // accountCodes: [
@@ -111,7 +111,7 @@ const DEPARTMENT_ACCOUNT_MAP = {
       "11115720001",
     ],
   },
-  "आरोग्य विभाग/अन्न भेसळ प्रतीबंधक": {
+  "आरोग्य विभाग": {
     deptId: 1079,
     accountCodes: [
       "62015430001", "62919000001", "13015890001", "34119900001",
@@ -517,7 +517,7 @@ const RptConsolidateReportPDFHelper = async ({
     const dept14 = getDepartmentTotal(transactions, "शव वाहीका व रुग्णवाहिका");
     const dept15 = getDepartmentTotal(transactions, "अर्थ विभाग (इतर किरकोळ)");
     const dept16 = getDepartmentTotal(transactions, "नगर रचना");
-    const dept17 = getDepartmentTotal(transactions, "आरोग्य विभाग/अन्न भेसळ प्रतीबंधक");
+    const dept17 = getDepartmentTotal(transactions, "आरोग्य विभाग");
     const dept18 = getDepartmentTotal(transactions, "मटन मार्केट");
     const dept19 = getDepartmentTotal(transactions, "अतिक्रमण विभाग");
     const dept20 = getDepartmentTotal(transactions, "फायर");

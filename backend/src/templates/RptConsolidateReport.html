@@ -291,6 +291,12 @@
 </html> -->
 
 
+
+
+
+
+
+
 <!DOCTYPE html>
 <html lang="mr">
 
@@ -298,7 +304,9 @@
   <meta charset="UTF-8" />
   <title>Consolidate Challan</title>
   <style>
-    * {
+    *,
+    *::before,
+    *::after {
       margin: 0;
       padding: 0;
       box-sizing: border-box;
@@ -306,7 +314,7 @@
 
     body {
       font-family: Arial, Helvetica, sans-serif;
-      font-size: 12px;
+      font-size: 13px;
       color: #000;
       padding: 10px 15px;
     }
@@ -320,16 +328,11 @@
       width: 100%;
     }
 
-    .page-break {
-      page-break-before: always;
-      break-before: page;
-    }
-
-    /* Page 1 Styles */
+    /* Header Styles */
     .header {
       position: relative;
-      margin-bottom: 15px;
-      min-height: 80px;
+      margin-bottom: 14px;
+      min-height: 76px;
     }
 
     .logo {
@@ -349,29 +352,30 @@
 
     .subtitle {
       text-align: center;
-      font-size: 14px;
+      font-size: 15px;
       font-weight: bold;
-      margin-top: 4px;
+      margin-top: 3px;
     }
 
     .report-date {
       text-align: center;
-      margin-top: 8px;
+      margin-top: 7px;
       font-size: 13px;
       font-weight: bold;
     }
 
+    /* Collection Tables */
     .collection-table {
       width: 100%;
       border-collapse: collapse;
       margin-top: 10px;
-      font-size: 13px;
+      font-size: 14px;
     }
 
     .collection-table th,
     .collection-table td {
       border: 1px solid #000;
-      padding: 4px 6px;
+      padding: 3.5px 6px;
       vertical-align: middle;
     }
 
@@ -386,11 +390,11 @@
     }
 
     .particular {
-      width: 49%;
+      width: 62%;
     }
 
     .amount {
-      width: 25%;
+      width: 30%;
       text-align: right;
     }
 
@@ -400,114 +404,136 @@
 
     .amount-words {
       font-weight: bold;
+      text-align: left;
     }
 
-    /* Page 2 Styles */
+    /* Updated Bank / Challan Section (placed below अक्षरी रुपये table) */
     .p2-container {
       width: 100%;
-      padding: 14px 18px;
+      margin-top: 14px;
+      padding: 12px 16px 14px;
+      font-size: 14px;
+      line-height: 1.45;
+      border: 1.2px solid #000;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    .p2-top-title {
+      text-align: center;
       font-size: 15px;
-      line-height: 1.5;
+      font-weight: bold;
+      line-height: 1.35;
+      margin-bottom: 12px;
     }
 
     .p2-line {
-      margin-bottom: 12px;
+     
+      margin-bottom: 10px;
       display: flex;
       align-items: baseline;
       flex-wrap: nowrap;
       white-space: nowrap;
     }
 
+    .p2-line-margin {
+       margin-top: 50px;  
+    }
+
     .p2-fill {
       flex: 1;
-      border-bottom: 1px solid #000;
+      border-bottom: 1.1px solid #000;
       margin: 0 6px;
-      height: 16px;
+      height: 15px;
     }
 
     .p2-fill-sm {
-      width: 120px;
-      border-bottom: 1px solid #000;
+      width: 115px;
+      border-bottom: 1.1px solid #000;
       margin: 0 6px;
-      height: 16px;
+      height: 15px;
       display: inline-block;
+      flex-shrink: 0;
     }
 
     .p2-fill-md {
-      width: 220px;
-      border-bottom: 1px solid #000;
+      width: 195px;
+      border-bottom: 1.1px solid #000;
       margin: 0 6px;
-      height: 16px;
+      height: 15px;
       display: inline-block;
+      flex-shrink: 0;
     }
 
     .p2-date-row {
-      margin-top: 10px;
-      margin-bottom: 14px;
+      margin-top: 8px;
+      margin-bottom: 12px;
       display: flex;
       align-items: center;
-      gap: 70px;
+      gap: 75px;
       font-weight: 500;
     }
 
     .p2-bank-heading {
       font-weight: bold;
-      margin-bottom: 10px;
-      font-size: 15px;
+      margin-bottom: 6px;
+      font-size: 14px;
     }
 
     .p2-grid {
       width: 100%;
       border-collapse: collapse;
-      margin-top: 4px;
+      margin-top: 2px;
     }
 
     .p2-grid th {
-      font-weight: normal;
+      font-weight: 500;
       text-align: center;
-      padding-bottom: 10px;
+      padding-bottom: 6px;
       font-size: 15px;
     }
 
     .p2-grid td {
-      padding: 7px 4px;
+      padding: 4.5px 4px;
       vertical-align: bottom;
       font-size: 15px;
     }
 
     .p2-label-col {
-      width: 24%;
+      width: 26%;
       padding-right: 8px;
     }
 
     .p2-eq-col {
       width: 3%;
       text-align: center;
+      font-weight: bold;
     }
 
     .p2-line-col {
-      width: 22%;
+      width: 21%;
     }
 
     .p2-plus-col {
       width: 3%;
       text-align: center;
+      font-weight: bold;
     }
 
     .p2-line-cell {
-      border-bottom: 1.2px solid #000;
-      height: 22px;
+      border-bottom: 1.1px solid #000;
+      height: 18px;
       width: 100%;
     }
 
-    .p2-bold {
+    .p2-item-bold {
       font-weight: bold;
     }
 
     .p2-footer-box {
       width: 100%;
       border-collapse: collapse;
-      margin-top: 20px;
+      margin-top: 16px;
     }
 
     .p2-footer-box th,
@@ -520,28 +546,35 @@
     .p2-footer-box th {
       text-align: center;
       font-weight: bold;
-      font-size: 15px;
-      height: 36px;
+      font-size: 14.5px;
+      height: 32px;
       vertical-align: middle;
     }
 
     .p2-footer-body {
-      height: 150px;
+      height: 155px;
       position: relative;
     }
 
-    .p2-sign {
-      margin-top: 95px;
+    .p2-sign-top {
+      margin-top: 18px;
       text-align: center;
-      font-size: 14px;
-      line-height: 1.45;
+      font-size: 13.5px;
+      line-height: 1.4;
+      font-weight: 500;
+    }
+
+    .p2-sign-bottom {
+      margin-top: 38px;
+      text-align: center;
+      font-size: 13.5px;
+      line-height: 1.4;
       font-weight: 500;
     }
   </style>
 </head>
 
 <body>
-  <!-- Page 1 -->
   <div class="page">
     <div class="header">
       <img src="{{corporationLogo}}" class="logo" />
@@ -633,7 +666,7 @@
         <tr><td class="srno">१४</td><td class="particular">शव वाहीका व रुग्णवाहिका</td><td class="amount">{{amount14}}</td></tr>
         <tr><td class="srno">१५</td><td class="particular">अर्थ विभाग (इतर किरकोळ)</td><td class="amount">{{amount15}}</td></tr>
         <tr><td class="srno">१६</td><td class="particular">नगर रचना</td><td class="amount">{{amount16}}</td></tr>
-        <tr><td class="srno">१७</td><td class="particular">आरोग्य विभाग/अन्न भेसळ प्रतीबंधक</td><td class="amount">{{amount17}}</td></tr>
+        <tr><td class="srno">१७</td><td class="particular">आरोग्य विभाग</td><td class="amount">{{amount17}}</td></tr>
         <tr><td class="srno">१८</td><td class="particular">मटन मार्केट</td><td class="amount">{{amount18}}</td></tr>
         <tr><td class="srno">१९</td><td class="particular">अतिक्रमण विभाग</td><td class="amount">{{amount19}}</td></tr>
         <tr><td class="srno">२०</td><td class="particular">फायर</td><td class="amount">{{amount20}}</td></tr>
@@ -651,7 +684,7 @@
           <td class="amount">{{total5to28}}</td>
         </tr>
 
-        <!-- 29-40 -->
+        <!-- 29-44 -->
         <tr><td class="srno">२९</td><td class="particular">पर्यावरण विभाग</td><td class="amount">{{amount29}}</td></tr>
         <tr><td class="srno">३०</td><td class="particular">मालमत्ता कर विभाग इतर (सर्वसाधारण चलन)</td><td class="amount">{{amount30}}</td></tr>
         <tr><td class="srno">३१</td><td class="particular">सार्व. बांधकाम</td><td class="amount">{{amount31}}</td></tr>
@@ -714,12 +747,15 @@
         </tr>
       </tbody>
     </table>
-  </div>
 
-  <!-- Page 2 -->
-  <div class="page page-break">
+    <!-- Updated Bank / Challan Details Below अक्षरी रुपये Table -->
     <div class="p2-container">
-      <div class="p2-line">
+      <div class="p2-top-title">
+        उपलेखापाल<br />
+        जळगांव महानगरपालिका, जळगांव
+      </div>
+
+      <div class="p2-line p2-line-margin">
         <span>एकूण अक्षरी रुपये</span>
         <span class="p2-fill"></span>
         <span>पैसे</span>
@@ -768,7 +804,7 @@
             <td class="p2-line-col"><div class="p2-line-cell"></div></td>
           </tr>
           <tr>
-            <td class="p2-label-col">HDFC बँक नलाईन</td>
+            <td class="p2-label-col">HDFC ऑनलाईन</td>
             <td class="p2-eq-col">=</td>
             <td class="p2-line-col"><div class="p2-line-cell"></div></td>
             <td class="p2-plus-col">+</td>
@@ -804,7 +840,7 @@
             <td class="p2-line-col"><div class="p2-line-cell"></div></td>
           </tr>
           <tr>
-            <td class="p2-label-col ">विकास शुल्क</td>
+            <td class="p2-label-col">विकास शुल्क</td>
             <td class="p2-eq-col">=</td>
             <td class="p2-line-col"><div class="p2-line-cell"></div></td>
             <td class="p2-plus-col">+</td>
@@ -927,8 +963,12 @@
             <td class="p2-footer-body"></td>
             <td class="p2-footer-body"></td>
             <td class="p2-footer-body">
-              <div class="p2-sign">
-                लेखापाल<br />
+              <div class="p2-sign-top">
+                उपलेखापाल<br />
+                जळगांव महानगरपालिका, जळगांव
+              </div>
+              <div class="p2-sign-bottom">
+                प्रमुख लेखापाल<br />
                 जळगांव महानगरपालिका, जळगांव
               </div>
             </td>
