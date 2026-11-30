@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -37,6 +37,7 @@ const FrmTransAuthList = () => {
   const userId = user?.userId;
 
   const navigate = useNavigate();
+  const location = useLocation();
   const [data, setData] = useState([]);
   const [filteredData, setFilteredData] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -52,6 +53,7 @@ const FrmTransAuthList = () => {
   const [zones, setZones] = useState([]);
   const [users, setUsers] = useState([]);
   const [hasSearched, setHasSearched] = useState(false);
+  const restoredRef = useRef(false);
 
   const BASE_URL = import.meta.env.VITE_BASE_URL;
 
@@ -248,6 +250,83 @@ const FrmTransAuthList = () => {
   }, [user]);
 
   useEffect(() => {
+    if (restoredRef.current) return;
+
+    const savedFilters = location.state?.filters;
+    if (!savedFilters) return;
+
+    restoredRef.current = true;
+
+    if (savedFilters.selectedPrabhag !== undefined)
+      setSelectedPrabhag(savedFilters.selectedPrabhag);
+    if (savedFilters.selectedTransType !== undefined)
+      setSelectedTransType(savedFilters.selectedTransType);
+    if (savedFilters.selectedUser !== undefined)
+      setSelectedUser(savedFilters.selectedUser);
+    if (savedFilters.fromDate) setFromDate(new Date(savedFilters.fromDate));
+    if (savedFilters.toDate) setToDate(new Date(savedFilters.toDate));
+
+    setHasSearched(true);
+
+    setTimeout(() => {
+      (async () => {
+        try {
+          if (!ulbId) return;
+          setLoading(true);
+
+          const requestBody = {
+            fromDate: formatDate(savedFilters.fromDate),
+            toDate: formatDate(savedFilters.toDate),
+            zoneId: savedFilters.selectedPrabhag || "-1",
+            ulbId: Number(ulbId),
+            budgetId: null,
+            userId:
+              savedFilters.selectedUser === "-1"
+                ? null
+                : savedFilters.selectedUser,
+            loginUser: userId,
+            nidhiId: null,
+            transType: savedFilters.selectedTransType,
+          };
+
+          const response = await axios.post(
+            `${BASE_URL}/api/FrmTransAuthList/transaction-list`,
+            requestBody,
+            {
+              headers: {
+                Authorization: `Bearer ${token}`,
+              },
+            }
+          );
+
+          if (response?.data) {
+            const responseData = response.data;
+            if (responseData.success && responseData.rows) {
+              setData(responseData.rows || []);
+              setFilteredData(responseData.rows || []);
+            } else if (Array.isArray(responseData)) {
+              setData(responseData);
+              setFilteredData(responseData);
+            } else if (responseData.data && Array.isArray(responseData.data)) {
+              setData(responseData.data);
+              setFilteredData(responseData.data);
+            } else {
+              setData([]);
+              setFilteredData([]);
+            }
+          }
+        } catch (error) {
+          console.error("Error restoring transaction list", error);
+          setData([]);
+          setFilteredData([]);
+        } finally {
+          setLoading(false);
+        }
+      })();
+    }, 0);
+  }, [location.state, ulbId]);
+
+  useEffect(() => {
     let filtered = [...data];
 
     if (searchText) {
@@ -285,6 +364,13 @@ const FrmTransAuthList = () => {
             datetime: row.DATETIME,
         },
         transvalue: selectedTransTypeObj?.value,
+        filters: {
+            selectedPrabhag,
+            selectedTransType,
+            selectedUser,
+            fromDate,
+            toDate,
+        },
         },
     });
   };
