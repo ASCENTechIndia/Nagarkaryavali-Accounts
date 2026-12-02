@@ -103,7 +103,7 @@ exports.generateCashDepositPDF = asyncHandler(
 
       const ulbInfo = await getCorporationService({ulbId,});
 
-      const pdf = await FrmCashDepositPDFHelper({rows, ulbInfo, glName, ledgerName, transNo});
+      const pdf = await FrmCashDepositPDFHelper({rows, ulbInfo, glName, ledgerName, transNo, ulbId});
 
       const baseUrl = `${req.protocol}://${req.get("host")}`;
 
