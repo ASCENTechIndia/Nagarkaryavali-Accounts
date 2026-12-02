@@ -169,7 +169,8 @@ const FrmCashDepositPDFHelper = async ({
   ulbInfo,
   glName, 
   ledgerName,
-  transNo
+  transNo,
+  ulbId
 }) => {
 
   try {
@@ -207,7 +208,19 @@ const FrmCashDepositPDFHelper = async ({
       DEAMT: formatNumber(row.DEAMT),
     }));
 
+    const SPECIAL_ULB_IDS = [770, 1630];
+    const isSpecial = SPECIAL_ULB_IDS.includes(Number(ulbId));
+
+    const slipTitle = isSpecial
+      ? "Cash Pay-In-Slip (OFFICE COPY & BANK COPY)"
+      : "Cash Pay-In-Slip";
+
+    const counterFoilTitle = isSpecial
+      ? "Cash Pay-In-Slip (OFFICE COPY & BANK COPY)"
+      : "Counter Foil /प्रतिपत्र";
+
     const html = template({
+      
 
       logo: ulbInfo.ULBLOGO,
       corporationName:
@@ -226,7 +239,10 @@ const FrmCashDepositPDFHelper = async ({
       amountInWords: numberToMarathiWords(totalAmount),
       glName: glName, 
       ledgerName: ledgerName,
-      transNo: transNo
+      transNo: transNo,
+      slipTitle,
+      counterFoilTitle,
+      isSpecialUlB: isSpecial,
     });
 
     const chromePath = path.resolve(
