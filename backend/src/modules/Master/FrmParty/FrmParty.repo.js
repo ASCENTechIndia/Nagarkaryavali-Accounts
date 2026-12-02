@@ -313,14 +313,15 @@ async function partyMasterProc(data) {
           }
         }
       );
-
+      console.log("data: ", data);
+      console.log("res: ", res);
       return res.outBinds;
     });
-
+    console.log(" Repo result: ", result);
     return {
       success: true,
-      errorCode: result.OUT_ERRORCODE,
-      errorMsg: result.OUT_ERRORMSG
+      errorCode: result.out_ErrorCode,
+      errorMsg: result.out_ErrorMsg
     };
 
   } catch (err) {
