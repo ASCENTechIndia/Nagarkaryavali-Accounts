@@ -191,6 +191,8 @@ async function partyMasterService(data) {
 
   const result = await repo.partyMasterProc(data);
 
+  console.log("service result: ", result);
+
   if (!result.success) {
     throw new AppError(result.error || "Failed to process party", 500);
   }

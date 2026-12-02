@@ -101,6 +101,10 @@ const FrmBankBranchMst = () => {
                 mode: mode === 2 ? 2 : 1,
             };
 
+            if (mode === 2) {
+                payload.branchId = data?.id;
+            }
+
             Swal.fire({
                 title: "Saving...",
                 text: "Please wait",
