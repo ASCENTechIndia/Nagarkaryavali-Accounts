@@ -952,7 +952,7 @@ useEffect(() => {
       Swal.fire({
         // icon: "error",
         title: "Error",
-        text: err?.response?.data?.message || err?.message || "Something went wrong",
+        text: err?.response?.data?.error || err?.message || "Something went wrong",
       });
     }
   };

@@ -688,7 +688,7 @@ const FrmCashDeposit = () => {
 
       const transDate = formatDateForAPI(depositDate);
       const voucherNo = "111";
-      const transType = "2";
+      const transType = "1";
       const debitGL = deptCode;
       const debitAcc = ledger;
       const collId = (values.colCen === "-1" || values.colCen === "0" || values.colCen === "") ? "" : values.colCen;
