@@ -154,6 +154,7 @@ const getTransactionList = async (params) => {
         SELECT
             rmst.num_receiptmst_refno AS refno,
             rmst.date_receiptmst_trnsdate AS trnsdate,
+            rmst.num_receiptmst_recno AS docno,
             tt.var_trnstype_trnstypemar AS trnstype,
             vz.zoneename AS zonename,
             gp.var_grampanch_marathiname AS grampanch,

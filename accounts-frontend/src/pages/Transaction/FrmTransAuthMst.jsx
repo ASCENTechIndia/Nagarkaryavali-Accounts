@@ -231,7 +231,9 @@ const FrmTransAuthMst = () => {
           const transNo = extractTransactionNumber(message);
           await generatePDF(voucherData, transNo);
         }
-        navigate("/Transactions/FrmTransAuthList");
+        navigate("/Transactions/FrmTransAuthList", {
+          state: { filters: location.state?.filters },
+        });
       } else {
         const errorMsg = response?.data?.data?.message || response?.data?.message || "व्यवहार अधिकृत करताना त्रुटी आली";
         await Swal.fire({
@@ -439,7 +441,9 @@ const FrmTransAuthMst = () => {
           text: message,
           confirmButtonText: "ठीक आहे",
         });
-        navigate("/Transactions/FrmTransAuthList");
+        navigate("/Transactions/FrmTransAuthList", {
+          state: { filters: location.state?.filters },
+        });
       } else {
         const errorMsg = response?.data?.data?.message || response?.data?.message || "व्यवहार नाकारताना त्रुटी आली";
         await Swal.fire({
