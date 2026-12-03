@@ -29,7 +29,7 @@ async function getVoucherAuthListRepo({ulbId, fromDate, toDate, zoneId, userId})
           num_vchtrans_vchtransno vchtransno,
           date_vchtrans_trnsdate transdate,
           var_trnstype_trnstype transtype,
-          num_vchtrans_docno docno,
+          ${(Number(ulbId) === 930 || Number(ulbId) === 1750) ? '' : 'num_vchtrans_docno docno,'}
           num_vchtrans_chqno chqno,
           num_vchtrans_chqdate chqdate,
           var_budgetconfig_budgetname,
@@ -52,7 +52,7 @@ async function getVoucherAuthListRepo({ulbId, fromDate, toDate, zoneId, userId})
           num_vchtrans_vchtransno,
           date_vchtrans_trnsdate,
           var_trnstype_trnstype,
-          num_vchtrans_docno,
+          ${(Number(ulbId) === 930 ||  Number(ulbId) === 1750) ? '' : 'num_vchtrans_docno,'}
           num_vchtrans_chqno,
           num_vchtrans_chqdate,
           var_budgetconfig_budgetname,
@@ -60,6 +60,8 @@ async function getVoucherAuthListRepo({ulbId, fromDate, toDate, zoneId, userId})
           var_grampanch_grampanch
       ORDER BY num_vchtrans_vchtransno
   `;
+
+  console.log("sql: ", sql);
 
   const result = await executeQuery(sql, binds);
   
