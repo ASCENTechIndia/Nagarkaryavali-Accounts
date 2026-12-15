@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import { Formik, Form } from "formik";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
@@ -17,34 +17,6 @@ import { useAuth } from "@/context/AuthContext";
 import { useLocation, useNavigate } from "react-router-dom";
 import axios from "axios";
 import Swal from "sweetalert2";
-
-const WORK_NATURES = [
-  { value: "1", label: "प्रशासकीय विकास काम" },
-  { value: "2", label: "मूलभूत सुविधा व देखभाल दुरुस्ती" },
-  { value: "3", label: "पाणीपुरवठा व स्वच्छता काम" },
-  { value: "4", label: "विद्युत व दिवाबत्ती काम" },
-];
-
-const BUDGET_HEADS = [
-  {
-    value: "101",
-    label: "लेखाशीर्ष-१ (उदा. रस्ते व गटारे बांधकाम)",
-    totalProvision: 25000000,
-    availableBalance: 8500000,
-  },
-  {
-    value: "102",
-    label: "लेखाशीर्ष-२ (उदा. पाणीपुरवठा देखभाल)",
-    totalProvision: 18000000,
-    availableBalance: 4200000,
-  },
-  {
-    value: "103",
-    label: "लेखाशीर्ष-३ (उदा. विद्युत देयक)",
-    totalProvision: 15000000,
-    availableBalance: 900000,
-  },
-];
 
 const PRABHAG_NUMBERS = Array.from({ length: 19 }, (_, i) => (i + 1).toString());
 
@@ -74,37 +46,123 @@ const BudgetProvisionMstDMC = () => {
   const ulbId = user?.ulbId;
 
   const [departments, setDepartments] = useState([]);
+  const [workTypes, setWorkTypes] = useState([]);
+  const [budgetAccounts, setBudgetAccounts] = useState([]);
+  const [accountProvision, setAccountProvision] = useState(0);
+  const [workProvision, setWorkProvision] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [loadingProvision, setLoadingProvision] = useState(false);
 
   const BASE_URL = import.meta.env.VITE_BASE_URL;
 
-  const fetchDepartments = async () => {
+  const authHeaders = useCallback(
+    () => ({ headers: { Authorization: `Bearer ${token}` } }),
+    [token]
+  );
+
+  // ─── 1. Departments ───
+  const fetchDepartments = useCallback(async () => {
     try {
       const res = await axios.post(
         `${BASE_URL}/api/Receipt/departments`,
-        {
-          ulbid: Number(ulbId),
-        },
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
+        { ulbid: Number(ulbId) },
+        authHeaders()
       );
-
-      if (res?.data?.data) {
-        setDepartments(res.data.data);
-      }
+      if (res?.data?.data) setDepartments(res.data.data);
     } catch (err) {
       console.error("Error fetching departments:", err);
     }
-  };
+  }, [BASE_URL, ulbId, authHeaders]);
+
+  // ─── 2. Work Types ───
+  const fetchWorkTypes = useCallback(async () => {
+    try {
+      const res = await axios.get(
+        `${BASE_URL}/api/BudgetProvisionListDMC/getWorkType`,
+        { params: { ulbId }, ...authHeaders() }
+      );
+      const list = res?.data?.data?.list || [];
+      setWorkTypes(list);
+    } catch (err) {
+      console.error("Error fetching work types:", err);
+    }
+  }, [BASE_URL, ulbId, authHeaders]);
+
+  // ─── 3. Budget Accounts ───
+  const fetchBudgetAccounts = useCallback(async () => {
+    try {
+      const res = await axios.get(
+        `${BASE_URL}/api/BudgetProvisionListDMC/getBudgetAccount`,
+        { params: { ulbId }, ...authHeaders() }
+      );
+      const list = res?.data?.data?.list || [];
+      setBudgetAccounts(list);
+    } catch (err) {
+      console.error("Error fetching budget accounts:", err);
+    }
+  }, [BASE_URL, ulbId, authHeaders]);
+
+  // ─── 4. Account Budget Provision ───
+  const fetchAccountProvision = useCallback(
+    async (accountNo) => {
+      if (!accountNo) {
+        setAccountProvision(0);
+        return;
+      }
+      setLoadingProvision(true);
+      try {
+        const res = await axios.get(
+          `${BASE_URL}/api/BudgetProvisionListDMC/getAccountBudgetProvision`,
+          { params: { ulbId, accountNo }, ...authHeaders() }
+        );
+        const list = res?.data?.data?.list || [];
+        const total = list.reduce(
+          (sum, row) => sum + (Number(row.AMOUNT) || 0),
+          0
+        );
+        setAccountProvision(total);
+      } catch (err) {
+        console.error("Error fetching account provision:", err);
+        setAccountProvision(0);
+      } finally {
+        setLoadingProvision(false);
+      }
+    },
+    [BASE_URL, ulbId, authHeaders]
+  );
+
+  // ─── 5. Work Provision ───
+  const fetchWorkProvision = useCallback(
+    async (accountNo) => {
+      if (!accountNo) {
+        setWorkProvision(0);
+        return;
+      }
+      try {
+        const res = await axios.get(
+          `${BASE_URL}/api/BudgetProvisionListDMC/getWorkProvision`,
+          { params: { ulbId, accountNo }, ...authHeaders() }
+        );
+        const list = res?.data?.data?.list || [];
+        const total = list.reduce(
+          (sum, row) => sum + (Number(row.WORKPROVISION) || 0),
+          0
+        );
+        setWorkProvision(total);
+      } catch (err) {
+        console.error("Error fetching work provision:", err);
+        setWorkProvision(0);
+      }
+    },
+    [BASE_URL, ulbId, authHeaders]
+  );
 
   useEffect(() => {
-    if (ulbId) {
-      fetchDepartments();
-    }
-  }, [ulbId]);
+    if (!ulbId) return;
+    fetchDepartments();
+    fetchWorkTypes();
+    fetchBudgetAccounts();
+  }, [ulbId, fetchDepartments, fetchWorkTypes, fetchBudgetAccounts]);
 
   const formatCurrency = (num) => {
     const val = Number(num) || 0;
@@ -114,27 +172,19 @@ const BudgetProvisionMstDMC = () => {
   };
 
   const handleSubmit = async (values, { setSubmitting }) => {
+
     if (!values.vibhag) {
-      Swal.fire({
-        text: "कृपया विभागाचे नाव निवडा",
-        confirmButtonColor: "#1e3a8a",
-      });
+      Swal.fire({ text: "कृपया विभागाचे नाव निवडा", confirmButtonColor: "#1e3a8a" });
       setSubmitting(false);
       return;
     }
     if (!values.workName || values.workName.trim() === "") {
-      Swal.fire({
-        text: "कामाचे नाव रिक्त असू शकत नाही",
-        confirmButtonColor: "#1e3a8a",
-      });
+      Swal.fire({ text: "कामाचे नाव रिक्त असू शकत नाही", confirmButtonColor: "#1e3a8a" });
       setSubmitting(false);
       return;
     }
     if (!values.workNature) {
-      Swal.fire({
-        text: "कृपया कामाचे स्वरूप निवडा",
-        confirmButtonColor: "#1e3a8a",
-      });
+      Swal.fire({ text: "कृपया कामाचे स्वरूप निवडा", confirmButtonColor: "#1e3a8a" });
       setSubmitting(false);
       return;
     }
@@ -166,8 +216,7 @@ const BudgetProvisionMstDMC = () => {
     setIsSubmitting(true);
 
     try {
-      const selectedHead = BUDGET_HEADS.find((h) => h.value === values.budgetHead);
-      const availableBalance = selectedHead?.availableBalance || 0;
+      const availableBalance = workProvision || 0;
       const requiredAmt = parseFloat(values.requiredAmount) || 0;
       const remainingAfter = availableBalance - requiredAmt;
 
@@ -190,16 +239,12 @@ const BudgetProvisionMstDMC = () => {
               ? "तरतूद अपुरी आहे — हा प्रस्ताव आपोआप अमान्य होईल."
               : "लेखाशीर्ष प्रस्तावित कामासाठी अनुज्ञेय नसल्याने प्रस्ताव अमान्य झाला आहे.",
           confirmButtonColor: "#1e3a8a",
-        }).then(() => {
-          navigate("/Transactions/BudgetProvisionListDMC");
-        });
+        }).then(() => navigate("/Transactions/BudgetProvisionListDMC"));
       } else {
         Swal.fire({
           text: "लेखाशीर्ष उपलब्धता प्रमाणपत्र माहिती यशस्वीरित्या जतन झाली!",
           confirmButtonColor: "#1e3a8a",
-        }).then(() => {
-          navigate("/Transactions/BudgetProvisionListDMC");
-        });
+        }).then(() => navigate("/Transactions/BudgetProvisionListDMC"));
       }
     } catch (error) {
       console.error("Submission error:", error);
@@ -221,11 +266,11 @@ const BudgetProvisionMstDMC = () => {
               ...initialValues,
               vibhag: provisionData.deptId?.toString() || "",
               workName: provisionData.workName || "",
-              workNature: provisionData.workNature || "1",
-              selectedPrabhags: provisionData.prabhags || ["3", "4"],
+              workNature: provisionData.workNature || "",
+              selectedPrabhags: provisionData.prabhags || [],
               isOtherAdminWork: provisionData.isOtherAdminWork || false,
               requiredAmount: provisionData.requiredAmount?.toString() || "",
-              budgetHead: provisionData.budgetHead || "103",
+              budgetHead: provisionData.budgetHead || "",
               isPermissible: provisionData.isPermissible || "yes",
             }
           : initialValues
@@ -234,14 +279,25 @@ const BudgetProvisionMstDMC = () => {
       onSubmit={handleSubmit}
     >
       {({ values, handleChange, setFieldValue }) => {
-        const selectedHead = BUDGET_HEADS.find(
-          (h) => h.value === values.budgetHead
-        );
-        const totalProvision = selectedHead?.totalProvision || 0;
-        const availableBalance = selectedHead?.availableBalance || 0;
+
+        const totalProvision = accountProvision || 0;
+        const availableBalance = workProvision || 0;
         const requiredAmt = parseFloat(values.requiredAmount) || 0;
         const remainingProvision = availableBalance - requiredAmt;
         const isInsufficient = Boolean(values.budgetHead) && remainingProvision < 0;
+
+
+        const handleBudgetHeadChange = (option) => {
+          const accountNo = option?.value || "";
+          setFieldValue("budgetHead", accountNo);
+          if (accountNo) {
+            fetchAccountProvision(accountNo);
+            fetchWorkProvision(accountNo);
+          } else {
+            setAccountProvision(0);
+            setWorkProvision(0);
+          }
+        };
 
         const handlePrabhagToggle = (prabhagNum) => {
           const exists = values.selectedPrabhags.includes(prabhagNum);
@@ -269,144 +325,160 @@ const BudgetProvisionMstDMC = () => {
                 </CardHeader>
 
                 <CardContent className="p-4 sm:p-6 space-y-6">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-                            <div className="sm:w-36 shrink-0 flex justify-start sm:justify-between items-center">
-                                <Label text="विभागाचे नाव" />
-                                <span>:</span>
-                            </div>
-                            <Select
-                                value={values.vibhag}
-                                onValueChange={(v) => setFieldValue("vibhag", v)}
-                                >
-                                <SelectTrigger className="w-full h-9">
-                                    <SelectValue placeholder="-- विभाग निवडा --" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {departments.map((d) => (
-                                    <SelectItem key={d.DEPTID} value={d.DEPTID.toString()}>
-                                        {d.DEPTNAME}
-                                    </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                        </div>
-
-                        <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-                            <div className="sm:w-36 shrink-0 flex justify-start sm:justify-between items-center">
-                                <Label text="कामाचे नाव" />
-                                <span>:</span>
-                            </div>
-                            <Input
-                                name="workName"
-                                type="text"
-                                value={values.workName}
-                                onChange={handleChange}
-                                className="w-full h-9"
-                            />
-                        </div>
-
-                        <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-                            <div className="sm:w-36 shrink-0 flex justify-start sm:justify-between items-center">
-                                <Label text="कामाचे स्वरूप" />
-                                <span>:</span>
-                            </div>
-                            <Select
-                                value={values.workNature}
-                                onValueChange={(v) => setFieldValue("workNature", v)}
-                                >
-                                <SelectTrigger className="w-full h-9">
-                                    <SelectValue placeholder="-- कामाचे स्वरूप निवडा --" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {WORK_NATURES.map((item) => (
-                                    <SelectItem key={item.value} value={item.value}>
-                                        {item.label}
-                                    </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                        </div>
-                    </div>
-
-                    <div className="flex flex-col gap-2">
-                        <div className="sm:w-36 shrink-0 flex justify-start sm:justify-between items-center">
-                                <Label text="प्रभाग क्रमांक (एक किंवा अधिक) :" className="w-auto sm:whitespace-nowrap" />
-                            </div>
-                        <div className="grid grid-cols-5 sm:grid-cols-10 gap-3 pt-1">
-                        {PRABHAG_NUMBERS.map((num) => (
-                            <label
-                            key={num}
-                            className="flex items-center gap-2 text-sm text-gray-700 cursor-pointer select-none"
-                            >
-                            <Input
-                                type="checkbox"
-                                checked={values.selectedPrabhags.includes(num)}
-                                onChange={() => handlePrabhagToggle(num)}
-                            />
-                            <span>{num}</span>
-                            </label>
-                        ))}
-                        </div>
-
-                        <div className="pt-1">
-                        <label className="flex items-center gap-2 text-sm text-gray-700 cursor-pointer select-none">
-                            <Input
-                            type="checkbox"
-                            checked={values.isOtherAdminWork}
-                            onChange={(e) =>
-                                setFieldValue("isOtherAdminWork", e.target.checked)
-                            }
-                            />
-                            <span>प्रभागाव्यतिरिक्त इतर प्रशासकीय काम</span>
-                        </label>
-                        </div>
-                    </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <div className="flex flex-col gap-2">
-                            <div className="sm:w-36 shrink-0 flex justify-start sm:justify-between items-center">
-                                <Label text="प्रस्तावित कामासाठी आवश्यक रक्कम/निधी (₹, फक्त अंक) :" className="w-auto sm:whitespace-nowrap" />
-                            </div>
-
-                            <Input
-                                name="requiredAmount"
-                                type="number"
-                                value={values.requiredAmount}
-                                onChange={handleChange}
-                                className="w-full h-9"
-                            />
-                        </div>
-
-                        <div className="flex flex-col gap-2">
-                            <div className="sm:w-36 shrink-0 flex justify-start sm:justify-between items-center">
-                                <Label text="प्रस्तावित कामासाठी लेखाशीर्ष :" className="w-auto sm:whitespace-nowrap" />
-                            </div>
-                            <SearchableSelect
-                                options={BUDGET_HEADS.map((h) => ({
-                                    label: h.label,
-                                    value: h.value,
-                                }))}
-                                value={values.budgetHead}
-                                onChange={(option) =>
-                                    setFieldValue("budgetHead", option?.value || "")
-                                }
-                                className="w-full h-9"
-                            />
-                        </div>
+                    <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                      <div className="sm:w-36 shrink-0 flex justify-start sm:justify-between items-center">
+                        <Label text="विभागाचे नाव" />
+                        <span>:</span>
+                      </div>
+                      <Select
+                        value={values.vibhag}
+                        onValueChange={(v) => setFieldValue("vibhag", v)}
+                      >
+                        <SelectTrigger className="w-full h-9">
+                          <SelectValue placeholder="-- विभाग निवडा --" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {departments.map((d) => (
+                            <SelectItem key={d.DEPTID} value={d.DEPTID.toString()}>
+                              {d.DEPTNAME}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     </div>
 
+                    
+                    <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                      <div className="sm:w-36 shrink-0 flex justify-start sm:justify-between items-center">
+                        <Label text="कामाचे नाव" />
+                        <span>:</span>
+                      </div>
+                      <Input
+                        name="workName"
+                        type="text"
+                        value={values.workName}
+                        onChange={handleChange}
+                        className="w-full h-9"
+                      />
+                    </div>
+
+                    
+                    <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                      <div className="sm:w-36 shrink-0 flex justify-start sm:justify-between items-center">
+                        <Label text="कामाचे स्वरूप" />
+                        <span>:</span>
+                      </div>
+                      <Select
+                        value={values.workNature}
+                        onValueChange={(v) => setFieldValue("workNature", v)}
+                      >
+                        <SelectTrigger className="w-full h-9">
+                          <SelectValue placeholder="-- कामाचे स्वरूप निवडा --" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {workTypes.map((item) => (
+                            <SelectItem
+                              key={String(item.NUM_WORKTYPE_ID)}
+                              value={String(item.NUM_WORKTYPE_ID)}
+                            >
+                              {item.VAR_WORKTYPE_NAME}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+
+                  
+                  <div className="flex flex-col gap-2">
+                    <div className="sm:w-36 shrink-0 flex justify-start sm:justify-between items-center">
+                      <Label
+                        text="प्रभाग क्रमांक (एक किंवा अधिक) :"
+                        className="w-auto sm:whitespace-nowrap"
+                      />
+                    </div>
+                    <div className="grid grid-cols-5 sm:grid-cols-10 gap-3 pt-1">
+                      {PRABHAG_NUMBERS.map((num) => (
+                        <label
+                          key={num}
+                          className="flex items-center gap-2 text-sm text-gray-700 cursor-pointer select-none"
+                        >
+                          <Input
+                            type="checkbox"
+                            checked={values.selectedPrabhags.includes(num)}
+                            onChange={() => handlePrabhagToggle(num)}
+                          />
+                          <span>{num}</span>
+                        </label>
+                      ))}
+                    </div>
+
+                    <div className="pt-1">
+                      <label className="flex items-center gap-2 text-sm text-gray-700 cursor-pointer select-none">
+                        <Input
+                          type="checkbox"
+                          checked={values.isOtherAdminWork}
+                          onChange={(e) =>
+                            setFieldValue("isOtherAdminWork", e.target.checked)
+                          }
+                        />
+                        <span>प्रभागाव्यतिरिक्त इतर प्रशासकीय काम</span>
+                      </label>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    
+                    <div className="flex flex-col gap-2">
+                      <div className="sm:w-36 shrink-0 flex justify-start sm:justify-between items-center">
+                        <Label
+                          text="प्रस्तावित कामासाठी आवश्यक रक्कम/निधी (₹, फक्त अंक) :"
+                          className="w-auto sm:whitespace-nowrap"
+                        />
+                      </div>
+                      <Input
+                        name="requiredAmount"
+                        type="number"
+                        value={values.requiredAmount}
+                        onChange={handleChange}
+                        className="w-full h-9"
+                      />
+                    </div>
+
+                    
+                    <div className="flex flex-col gap-2">
+                      <div className="sm:w-36 shrink-0 flex justify-start sm:justify-between items-center">
+                        <Label
+                          text="प्रस्तावित कामासाठी लेखाशीर्ष :"
+                          className="w-auto sm:whitespace-nowrap"
+                        />
+                      </div>
+                      <SearchableSelect
+                        options={budgetAccounts.map((acc) => ({
+                          label: `${acc.ACCOUNTNO} - ${acc.ACCNAME}`,
+                          value: String(acc.ACCOUNTNO),
+                        }))}
+                        value={values.budgetHead}
+                        onChange={handleBudgetHeadChange}
+                        className="w-full h-9"
+                      />
+                    </div>
+                  </div>
+
+                  
                   <div className="bg-gray-50 p-4 rounded-lg border border-gray-200 divide-y divide-dashed divide-gray-300 text-sm">
                     <div className="flex justify-between items-center py-2">
                       <span className="text-gray-700">लेखाशीर्षातील एकूण तरतूद</span>
                       <span className="font-semibold text-gray-900">
-                        {formatCurrency(totalProvision)}
+                        {loadingProvision ? "..." : formatCurrency(totalProvision)}
                       </span>
                     </div>
                     <div className="flex justify-between items-center py-2">
                       <span className="text-gray-700">लेखाशीर्षात शिल्लक तरतूद</span>
                       <span className="font-semibold text-gray-900">
-                        {formatCurrency(availableBalance)}
+                        {loadingProvision ? "..." : formatCurrency(availableBalance)}
                       </span>
                     </div>
                     <div className="flex justify-between items-center py-2">
@@ -435,9 +507,13 @@ const BudgetProvisionMstDMC = () => {
                     </p>
                   )}
 
+                  
                   <div className="flex flex-col gap-2">
                     <div className="sm:w-36 shrink-0 flex justify-start sm:justify-between items-center">
-                        <Label text="लेखाशीर्ष प्रस्तावित कामासाठी अनुज्ञेय आहे का?" className="w-auto sm:whitespace-nowrap" />
+                      <Label
+                        text="लेखाशीर्ष प्रस्तावित कामासाठी अनुज्ञेय आहे का?"
+                        className="w-auto sm:whitespace-nowrap"
+                      />
                     </div>
                     <div className="flex items-center gap-6 pt-1">
                       <label className="flex items-center gap-2 text-sm text-gray-800 cursor-pointer">
