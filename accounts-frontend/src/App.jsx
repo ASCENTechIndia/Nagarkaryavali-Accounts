@@ -121,6 +121,11 @@ import FrmInterestRtList from "./pages/Master/FrmInterestRtList";
 import FrmEmployeeUpdateList from "./pages/Master/FrmEmployeeUpdateList";
 import FrmBroadSheetCreditReport from "./pages/Reports/FrmBroadSheetCreditReport";
 
+import BudgetProvisionListDMC from "./pages/Transaction/BudgetProvisionListDMC";
+import BudgetProvisionMstDMC from "./pages/Transaction/BudgetProvisionMstDMC";
+import FrmAuthorizeMst from "./pages/Transaction/FrmAuthorizeMst";
+import FrmAuthorizeList from "./pages/Transaction/FrmAuthorizeList";
+
 const Home = () => <Button>Click me</Button>;
 
 export const router = createBrowserRouter([
@@ -602,6 +607,22 @@ export const router = createBrowserRouter([
        {
         path:"ReportsForm/FrmBroadSheetCreditReport",
         element:<FrmBroadSheetCreditReport />,
+       },
+       {
+        path:"Transactions/BudgetProvisionListDMC",
+        element:<BudgetProvisionListDMC />,
+       },
+       {
+        path:"Transactions/BudgetProvisionMstDMC",
+        element:<BudgetProvisionMstDMC />,
+       },
+       {
+        path:"Transactions/FrmAuthorizeMst",
+        element:<FrmAuthorizeMst />,
+       },
+       {
+        path:"Transactions/FrmAuthorizeList",
+        element:<FrmAuthorizeList />,
        },
     ],
   },
