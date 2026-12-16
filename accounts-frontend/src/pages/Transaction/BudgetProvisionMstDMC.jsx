@@ -33,7 +33,7 @@ const initialValues = {
   isOtherAdminWork: false,
   requiredAmount: "",
   budgetHead: "",
-  isPermissible: "yes",
+  isPermissible: "Y",
 };
 
 const BudgetProvisionMstDMC = () => {
@@ -44,6 +44,8 @@ const BudgetProvisionMstDMC = () => {
   const { user } = useAuth();
   const token = user?.token;
   const ulbId = user?.ulbId;
+  const userId = user?.userId;
+  console.log("User: ", user);
 
   const [departments, setDepartments] = useState([]);
   const [workTypes, setWorkTypes] = useState([]);
@@ -52,6 +54,7 @@ const BudgetProvisionMstDMC = () => {
   const [workProvision, setWorkProvision] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [loadingProvision, setLoadingProvision] = useState(false);
+  const [accountProvisionGlCode, setAccountProvisionGlCode] = useState(null);
 
   const BASE_URL = import.meta.env.VITE_BASE_URL;
 
@@ -60,7 +63,6 @@ const BudgetProvisionMstDMC = () => {
     [token]
   );
 
-  // ─── 1. Departments ───
   const fetchDepartments = useCallback(async () => {
     try {
       const res = await axios.post(
@@ -74,7 +76,6 @@ const BudgetProvisionMstDMC = () => {
     }
   }, [BASE_URL, ulbId, authHeaders]);
 
-  // ─── 2. Work Types ───
   const fetchWorkTypes = useCallback(async () => {
     try {
       const res = await axios.get(
@@ -88,7 +89,6 @@ const BudgetProvisionMstDMC = () => {
     }
   }, [BASE_URL, ulbId, authHeaders]);
 
-  // ─── 3. Budget Accounts ───
   const fetchBudgetAccounts = useCallback(async () => {
     try {
       const res = await axios.get(
@@ -102,11 +102,11 @@ const BudgetProvisionMstDMC = () => {
     }
   }, [BASE_URL, ulbId, authHeaders]);
 
-  // ─── 4. Account Budget Provision ───
   const fetchAccountProvision = useCallback(
     async (accountNo) => {
       if (!accountNo) {
         setAccountProvision(0);
+        setAccountProvisionGlCode(null);
         return;
       }
       setLoadingProvision(true);
@@ -116,14 +116,19 @@ const BudgetProvisionMstDMC = () => {
           { params: { ulbId, accountNo }, ...authHeaders() }
         );
         const list = res?.data?.data?.list || [];
+
         const total = list.reduce(
           (sum, row) => sum + (Number(row.AMOUNT) || 0),
           0
         );
         setAccountProvision(total);
+
+        const glCode = list.length > 0 ? list[0].GLCODE : null;
+        setAccountProvisionGlCode(glCode != null ? String(glCode) : null);
       } catch (err) {
         console.error("Error fetching account provision:", err);
         setAccountProvision(0);
+        setAccountProvisionGlCode(null);
       } finally {
         setLoadingProvision(false);
       }
@@ -131,7 +136,6 @@ const BudgetProvisionMstDMC = () => {
     [BASE_URL, ulbId, authHeaders]
   );
 
-  // ─── 5. Work Provision ───
   const fetchWorkProvision = useCallback(
     async (accountNo) => {
       if (!accountNo) {
@@ -172,7 +176,6 @@ const BudgetProvisionMstDMC = () => {
   };
 
   const handleSubmit = async (values, { setSubmitting }) => {
-
     if (!values.vibhag) {
       Swal.fire({ text: "कृपया विभागाचे नाव निवडा", confirmButtonColor: "#1e3a8a" });
       setSubmitting(false);
@@ -216,9 +219,47 @@ const BudgetProvisionMstDMC = () => {
     setIsSubmitting(true);
 
     try {
-      const availableBalance = workProvision || 0;
+      const zoneParts = [];
+
+      values.selectedPrabhags.forEach((prabhagNum) => {
+        zoneParts.push(`${prabhagNum}$${prabhagNum}`);
+      });
+
+      if (values.isOtherAdminWork) {
+        zoneParts.push("99$प्रभागाव्यतिरिक्त इतर प्रशासकीय काम");
+      }
+
+      const in_zonestr = zoneParts.join("#");
+
+      const in_reqglcode = accountProvisionGlCode || null;
+
+      const totalProvision = accountProvision || 0;
       const requiredAmt = parseFloat(values.requiredAmount) || 0;
-      const remainingAfter = availableBalance - requiredAmt;
+      const remainingProvision = (workProvision || 0) - requiredAmt;
+
+      const payload = {
+        in_UserId: userId,
+        in_ulbid: Number(ulbId),
+        in_deptid: Number(values.vibhag),
+        in_workname: values.workName.trim(),
+        in_workid: Number(values.workNature),
+        in_reqamount: requiredAmt,
+        in_reqaccno: String(values.budgetHead),
+        in_reqglcode: in_reqglcode,
+        in_ProvAmount: totalProvision,
+        in_RemAmount: requiredAmt,
+        in_TotRemAmount: remainingProvision,
+        in_bhd_eligible: values.isPermissible,
+        in_mode: 1,
+        in_provid: null,
+        in_zonestr: in_zonestr,
+        in_abhipray: null,
+        in_fisibleflag: null,
+        in_finaloutcome: null,
+        in_notfisiblereason: null,
+        in_aoname: null,
+        in_aodesig: null,
+      };
 
       Swal.fire({
         title: "Saving...",
@@ -228,28 +269,37 @@ const BudgetProvisionMstDMC = () => {
         didOpen: () => Swal.showLoading(),
       });
 
-      await new Promise((resolve) => setTimeout(resolve, 600));
+      const res = await axios.post(
+        `${BASE_URL}/api/BudgetProvisionListDMC/saveBudgetProvision`,
+        payload,
+        authHeaders()
+      );
+
       Swal.close();
 
-      if (remainingAfter < 0 || values.isPermissible === "no") {
+      const result = res?.data?.data;
+      console.log("Result: ", result);
+      console.log("res: ", res);
+
+      if (result?.success) {
         Swal.fire({
-          title: "प्रस्ताव अमान्य",
-          text:
-            remainingAfter < 0
-              ? "तरतूद अपुरी आहे — हा प्रस्ताव आपोआप अमान्य होईल."
-              : "लेखाशीर्ष प्रस्तावित कामासाठी अनुज्ञेय नसल्याने प्रस्ताव अमान्य झाला आहे.",
+          text: res?.data?.data.message,
           confirmButtonColor: "#1e3a8a",
         }).then(() => navigate("/Transactions/BudgetProvisionListDMC"));
       } else {
         Swal.fire({
-          text: "लेखाशीर्ष उपलब्धता प्रमाणपत्र माहिती यशस्वीरित्या जतन झाली!",
+          title: "Error",
+          text: result?.message || "माहिती जतन करता आली नाही",
           confirmButtonColor: "#1e3a8a",
-        }).then(() => navigate("/Transactions/BudgetProvisionListDMC"));
+        });
       }
     } catch (error) {
       console.error("Submission error:", error);
+      Swal.close();
       Swal.fire({
-        text: "सर्व्हर त्रुटी. कृपया नंतर प्रयत्न करा.",
+        text:
+          error?.response?.data?.message ||
+          "सर्व्हर त्रुटी. कृपया नंतर प्रयत्न करा.",
         confirmButtonColor: "#1e3a8a",
       });
     } finally {
@@ -295,6 +345,7 @@ const BudgetProvisionMstDMC = () => {
             fetchWorkProvision(accountNo);
           } else {
             setAccountProvision(0);
+            setAccountProvisionGlCode(null);
             setWorkProvision(0);
           }
         };
@@ -520,8 +571,8 @@ const BudgetProvisionMstDMC = () => {
                         <Input
                           type="radio"
                           name="isPermissible"
-                          value="yes"
-                          checked={values.isPermissible === "yes"}
+                          value="Y"
+                          checked={values.isPermissible === "Y"}
                           onChange={handleChange}
                         />
                         <span>हो</span>
@@ -530,8 +581,8 @@ const BudgetProvisionMstDMC = () => {
                         <Input
                           type="radio"
                           name="isPermissible"
-                          value="no"
-                          checked={values.isPermissible === "no"}
+                          value="N"
+                          checked={values.isPermissible === "N"}
                           onChange={handleChange}
                         />
                         <span>नाही</span>
