@@ -1,88 +1,16 @@
 import React, { useState, useEffect } from "react";
 import { Formik, Form } from "formik";
-import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectTrigger,
-  SelectValue,
-  SelectContent,
-  SelectItem,
-} from "@/components/ui/select";
 import ShadCNTable from "@/components/ui/table";
 import axios from "axios";
 import { useAuth } from "@/context/AuthContext";
 import Swal from "sweetalert2";
 
-const container = {
-  hidden: { opacity: 0, y: 20 },
-  show: { opacity: 1, y: 0, transition: { staggerChildren: 0.08 } },
-};
-
-const item = {
-  hidden: { opacity: 0, y: 10 },
-  show: { opacity: 1, y: 0 },
-};
-
-// Hardcoded records for direct table binding
-const HARDCODED_PROVISIONS = [
-  {
-    refno: 1001,
-    trnsdate: "2026-12-10",
-    deptId: 1,
-    deptName: "बांधकाम",
-    workName: "पंचवटी परिसरातील रस्ता डांबरीकरण",
-    workNature: "1",
-    prabhags: ["3", "4"],
-    isOtherAdminWork: false,
-    budgetHead: "103",
-    budgetHeadName: "लेखाशीर्ष-३ (उदा. विद्युत देयक)",
-    requiredAmount: 2000000,
-    isPermissible: "yes",
-    status: "अमान्य (तरतूद अपुरी)",
-    username: "admin_dmc",
-  },
-  {
-    refno: 1002,
-    trnsdate: "2026-12-11",
-    deptId: 2,
-    deptName: "पाणीपुरवठा",
-    workName: "देवपूर भागातील जलवाहिनी दुरुस्ती व नूतनीकरण",
-    workNature: "3",
-    prabhags: ["7", "8", "9"],
-    isOtherAdminWork: false,
-    budgetHead: "102",
-    budgetHeadName: "लेखाशीर्ष-२ (उदा. पाणीपुरवठा देखभाल)",
-    requiredAmount: 1250000,
-    isPermissible: "yes",
-    status: "मंजूर",
-    username: "clerk_water",
-  },
-  {
-    refno: 1003,
-    trnsdate: "2026-12-12",
-    deptId: 1,
-    deptName: "बांधकाम",
-    workName: "साक्री रोड मुख्य चौक गटार बांधकाम",
-    workNature: "1",
-    prabhags: ["12"],
-    isOtherAdminWork: false,
-    budgetHead: "101",
-    budgetHeadName: "लेखाशीर्ष-१ (उदा. रस्ते व गटारे बांधकाम)",
-    requiredAmount: 3500000,
-    isPermissible: "yes",
-    status: "मंजूर",
-    username: "je_civil",
-  },
-];
-
 const BudgetProvisionListDMC = () => {
-  const [tableData, setTableData] = useState(HARDCODED_PROVISIONS);
-  const [corporations, setCorporations] = useState([]);
-  const [defaultMunicipality, setDefaultMunicipality] = useState("");
+  const [tableData, setTableData] = useState([]);
   const [searchText, setSearchText] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -93,8 +21,9 @@ const BudgetProvisionListDMC = () => {
   const token = user?.token;
   const BASE_URL = import.meta.env.VITE_BASE_URL;
 
-  const fetchCorporations = async () => {
+  const fetchBudgetProvisionAuthList = async () => {
     try {
+      setLoading(true);
       Swal.fire({
         title: "Loading...",
         allowOutsideClick: false,
@@ -104,10 +33,8 @@ const BudgetProvisionListDMC = () => {
       });
 
       const res = await axios.post(
-        `${BASE_URL}/api/Receipt/corporation`,
-        {
-          corp_id: ulbId,
-        },
+        `${BASE_URL}/api/BudgetProvisionListDMC/budget-provision-auth-list`,
+        {},
         {
           headers: {
             Authorization: `Bearer ${token}`,
@@ -115,86 +42,82 @@ const BudgetProvisionListDMC = () => {
         }
       );
 
-      const corpData = res.data?.data || [];
-      setCorporations(corpData);
-
-      if (corpData.length > 0) {
-        const defaultCorp = corpData[0].CORPORATIONID.toString();
-        setDefaultMunicipality(defaultCorp);
-      }
+      const list = res?.data?.data?.list || [];
+      setTableData(list);
     } catch (err) {
-      console.error("Corporation API Error:", err);
+      console.error("Budget Provision List API Error:", err);
+      Swal.fire({
+        text: "माहिती लोड करता आली नाही",
+        confirmButtonColor: "#1e3a8a",
+      });
     } finally {
       Swal.close();
+      setLoading(false);
     }
   };
 
   useEffect(() => {
-    if (ulbId) {
-      fetchCorporations();
+    if (ulbId && token) {
+      fetchBudgetProvisionAuthList();
     }
-  }, [ulbId]);
+  }, [ulbId, token]);
 
   const handleNewAdd = () => {
     navigate("/Transactions/BudgetProvisionMstDMC", {
-      state: {
-        mode: 1,
-      },
+      state: { mode: 1 },
     });
   };
 
   const handleSelect = (row) => {
-    navigate("/Transactions/BudgetProvisionMstDMC", {
+    navigate("/Transactions/FrmAuthorizeMst", {
       state: {
         mode: 2,
-        provisionData: row,
+        provisionData: row
       },
     });
   };
 
   const headers = [
-    "निवडा",
-    "संदर्भ क्र.",
-    "दिनांक",
-    "विभागाचे नाव",
+    "Select",
     "कामाचे नाव",
-    "प्रभाग क्र.",
-    "लेखाशीर्ष",
+    "Budget Number",
     "आवश्यक रक्कम (₹)",
-    "स्थिती",
+    "तरतूद रक्कम (₹)",
+    "वापरलेली रक्कम (₹)",
+    "शिल्लक रक्कम (₹)",
   ];
 
   const keyMapping = {
-    निवडा: "select",
-    "संदर्भ क्र.": "refno",
-    दिनांक: "trnsdate",
-    "विभागाचे नाव": "deptName",
+    Select: "select",
     "कामाचे नाव": "workName",
-    "प्रभाग क्र.": "prabhagList",
-    लेखाशीर्ष: "budgetHeadName",
-    "आवश्यक रक्कम (₹)": "requiredAmount",
-    स्थिती: "status",
+    "Budget Number": "budgetNumber",
+    "आवश्यक रक्कम (₹)": "reqAmount",
+    "तरतूद रक्कम (₹)": "provAmount",
+    "वापरलेली रक्कम (₹)": "remAmount",
+    "शिल्लक रक्कम (₹)": "totRemAmount",
   };
 
-  const initialValues = {
-    municipality: defaultMunicipality,
-  };
+  const initialValues = {};
 
   const filteredData = tableData.filter((row) => {
     if (!searchText.trim()) return true;
     const q = searchText.toLowerCase();
     return (
-      row.refno?.toString().toLowerCase().includes(q) ||
-      row.deptName?.toLowerCase().includes(q) ||
-      row.workName?.toLowerCase().includes(q) ||
-      row.budgetHeadName?.toLowerCase().includes(q) ||
-      row.status?.toLowerCase().includes(q)
+      row.VAR_BUDGETPROVISION_WORKNAME?.toLowerCase().includes(q) ||
+      row.VAR_BUDGETPROVISION_BUDGETNO?.toLowerCase().includes(q) ||
+      row.NUM_BUDGETPROVISION_ID?.toString().includes(q) ||
+      row.VAR_BUDGETPROVISION_REQACCNO?.toLowerCase().includes(q)
     );
   });
 
+  const formatCurrency = (num) => {
+    const val = Number(num) || 0;
+    return val.toLocaleString("en-IN");
+  };
+
   return (
     <Formik enableReinitialize initialValues={initialValues} onSubmit={() => {}}>
-      {({ values, setFieldValue }) => {
+      {() => {
         const tableRows = filteredData.map((row) => ({
           select: (
             <Button
@@ -207,33 +130,17 @@ const BudgetProvisionListDMC = () => {
               निवडा
             </Button>
           ),
-          refno: row.refno,
-          trnsdate: row.trnsdate
-            ? new Date(row.trnsdate).toLocaleDateString("en-GB")
-            : "-",
-          deptName: row.deptName || "-",
-          workName: row.workName || "-",
-          prabhagList: row.isOtherAdminWork
-            ? "इतर प्रशासकीय काम"
-            : row.prabhags?.join(", ") || "-",
-          budgetHeadName: row.budgetHeadName || "-",
-          requiredAmount: row.requiredAmount?.toLocaleString("en-IN") || "0",
-          status: (
-            <span
-              className={`font-medium ${
-                row.status?.includes("अमान्य")
-                  ? "text-red-600"
-                  : "text-green-700"
-              }`}
-            >
-              {row.status}
-            </span>
-          ),
+          workName: row.VAR_BUDGETPROVISION_WORKNAME || "",
+          budgetNumber: row.VAR_BUDGETPROVISION_BUDGETNO || "",
+          reqAmount: formatCurrency(row.NUM_BUDGETPROVISION_REQAMOUNT),
+          provAmount: formatCurrency(row.NUM_BUDGETPROVISION_PROVAMOUNT),
+          remAmount: formatCurrency(row.NUM_BUDGETPROVISION_REMAMOUNT),
+          totRemAmount: formatCurrency(row.NUM_BUDGETPROVISION_TOTREMAMOUNT),
         }));
 
         return (
           <Form>
-            <motion.div variants={container} initial="hidden" animate="show">
+            <div initial="hidden" animate="show">
               <Card className="shadow-sm border">
                 <CardHeader className="border-b flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
                   <CardTitle className="text-lg font-semibold">
@@ -250,8 +157,7 @@ const BudgetProvisionListDMC = () => {
                 </CardHeader>
 
                 <CardContent className="p-3 sm:p-4 md:p-6 space-y-4">
-                  <motion.div
-                    variants={item}
+                  <div
                     className="grid grid-cols-1 lg:grid-cols-2 gap-4 text-sm"
                   >
                     <div className="flex flex-col sm:flex-row sm:items-center gap-2">
@@ -260,14 +166,13 @@ const BudgetProvisionListDMC = () => {
                         <span className="hidden sm:block">:</span>
                         <Input
                           type="text"
-                          placeholder="विभाग, काम किंवा संदर्भ क्र. शोधा..."
                           className="w-full h-9"
                           value={searchText}
                           onChange={(e) => setSearchText(e.target.value)}
                         />
                       </div>
                     </div>
-                  </motion.div>
+                  </div>
 
                   {loading && (
                     <div className="flex justify-center items-center py-10">
@@ -294,7 +199,7 @@ const BudgetProvisionListDMC = () => {
                   )}
                 </CardContent>
               </Card>
-            </motion.div>
+            </div>
           </Form>
         );
       }}
