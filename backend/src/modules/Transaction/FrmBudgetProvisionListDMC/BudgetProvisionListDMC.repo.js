@@ -105,10 +105,87 @@ async function saveBudgetProvisionRepo(data) {
   return result.outBinds;
 }
 
+async function getBudgetProvisionAuthListRepo() {
+  const sql = `
+    SELECT
+        num_budgetprovision_id,
+        num_budgetprovision_ulbid,
+        num_budgetprovision_deptid,
+        var_budgetprovision_workname,
+        num_budgetprovision_workid,
+        num_budgetprovision_reqamount,
+        var_budgetprovision_reqaccno,
+        var_budgetprovision_reqglcode,
+        num_budgetprovision_provamount,
+        num_budgetprovision_remamount,
+        num_budgetprovision_totremamount,
+        var_budgetprovision_bhd_eligible,
+        var_budgetprovision_budgetno,
+        var_budgetprovision_authflag,
+        var_budgetprovision_insby,
+        dat_budgetprovision_insdate,
+        var_budgetprovision_authby
+    FROM aoms_budgetprovision_mas
+    WHERE UPPER(var_budgetprovision_authflag) = 'P'
+    ORDER BY num_budgetprovision_id DESC
+  `;
+
+  const result = await executeQuery(sql);
+
+  if (!result.success)
+    throw new Error(result.error);
+
+  return result.rows;
+}
+
+async function getBudgetProvisionAuthDetailsRepo(
+  budgetProvisionId
+) {
+  const sql = `
+    SELECT
+        bp.num_budgetprovision_id,
+        bp.num_budgetprovision_ulbid,
+        bp.num_budgetprovision_deptid,
+        dc.dept_marname,
+        dc.deptname,
+        bp.var_budgetprovision_workname,
+        wt.var_worktype_name,
+        bp.num_budgetprovision_workid,
+        bp.num_budgetprovision_reqamount,
+        bp.var_budgetprovision_reqaccno,
+        bp.var_budgetprovision_reqglcode,
+        bp.num_budgetprovision_provamount,
+        bp.num_budgetprovision_remamount,
+        bp.num_budgetprovision_totremamount,
+        bp.var_budgetprovision_bhd_eligible,
+        bp.var_budgetprovision_budgetno,
+        bp.var_budgetprovision_insby,
+        bp.dat_budgetprovision_insdate,
+        bp.var_budgetprovision_authby
+    FROM aoms_budgetprovision_mas bp
+    INNER JOIN vw_accdeptconfig dc
+        ON dc.deptid = bp.num_budgetprovision_deptid
+    INNER JOIN aoac_worktype_mas wt
+        ON wt.num_worktype_id = bp.num_budgetprovision_workid
+    WHERE bp.num_budgetprovision_id = :budgetProvisionId
+  `;
+
+  const result = await executeQuery(sql, {
+    budgetProvisionId,
+  });
+
+  if (!result.success)
+    throw new Error(result.error);
+
+  return result.rows;
+}
+
 module.exports = {
   getWorkTypeRepo,
   getBudgetAccountRepo,
   getAccountBudgetProvisionRepo,
   getWorkProvisionRepo,
-  saveBudgetProvisionRepo
+  saveBudgetProvisionRepo,
+  getBudgetProvisionAuthListRepo,
+  getBudgetProvisionAuthDetailsRepo
 };

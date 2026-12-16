@@ -31,3 +31,28 @@ exports.saveBudgetProvision = asyncHandler(async (req, res) => {
   const data = await service.saveBudgetProvisionService(req.body);
   return ok(res, data, data.message);
 });
+
+exports.getBudgetProvisionAuthList = asyncHandler(async (req, res) => {
+  const data = await service.getBudgetProvisionAuthListService();
+
+  return ok(
+    res,
+    data,
+    "Budget Provision Authorization List fetched successfully"
+  );
+});
+
+exports.getBudgetProvisionAuthDetails = asyncHandler(async (req, res) => {
+  const { budgetProvisionId } = req.body;
+
+  const data =
+    await service.getBudgetProvisionAuthDetailsService(
+      budgetProvisionId
+    );
+
+  return ok(
+    res,
+    data,
+    "Budget Provision Authorization Details fetched successfully"
+  );
+});

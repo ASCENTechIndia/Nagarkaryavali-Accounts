@@ -83,10 +83,45 @@ async function saveBudgetProvisionService(data) {
   };
 }
 
+async function getBudgetProvisionAuthListService() {
+  const data =
+    await repo.getBudgetProvisionAuthListRepo();
+
+  return {
+    success: true,
+    count: data.length,
+    list: data,
+  };
+}
+
+async function getBudgetProvisionAuthDetailsService(
+  budgetProvisionId
+) {
+  if (!budgetProvisionId) {
+    throw new AppError(
+      "Budget Provision ID is required",
+      400
+    );
+  }
+
+  const data =
+    await repo.getBudgetProvisionAuthDetailsRepo(
+      budgetProvisionId
+    );
+
+  return {
+    success: true,
+    count: data.length,
+    list: data,
+  };
+}
+
 module.exports = {
   getWorkTypeService,
   getBudgetAccountService,
   getAccountBudgetProvisionService,
   getWorkProvisionService,
   saveBudgetProvisionService,
+  getBudgetProvisionAuthListService,
+  getBudgetProvisionAuthDetailsService
 };
