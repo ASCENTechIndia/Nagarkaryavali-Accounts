@@ -1,16 +1,12 @@
 const repo = require("./BudgetProvisionListDMC.repo");
 const { AppError } = require("../../../libs/errors");
 
-
-
-// 2. Get Work Types
 async function getWorkTypeService(ulbId) {
   if (!ulbId) {
     throw new AppError("ULB ID is required", 400);
   }
 
   const data = await repo.getWorkTypeRepo(ulbId);
-
   return {
     success: true,
     count: data.length,
@@ -18,14 +14,12 @@ async function getWorkTypeService(ulbId) {
   };
 }
 
-// 3. Get Budget Account List
 async function getBudgetAccountService(ulbId) {
   if (!ulbId) {
     throw new AppError("ULB ID is required", 400);
   }
 
   const data = await repo.getBudgetAccountRepo(ulbId);
-
   return {
     success: true,
     count: data.length,
@@ -33,7 +27,6 @@ async function getBudgetAccountService(ulbId) {
   };
 }
 
-// 4. Get Account Budget Provision
 async function getAccountBudgetProvisionService({ ulbId, accountNo }) {
   if (!ulbId) {
     throw new AppError("ULB ID is required", 400);
@@ -42,11 +35,7 @@ async function getAccountBudgetProvisionService({ ulbId, accountNo }) {
   if (!accountNo) {
     throw new AppError("Account Number is required", 400);
   }
-
-  const data = await repo.getAccountBudgetProvisionRepo({
-    ulbId,
-    accountNo,
-  });
+  const data = await repo.getAccountBudgetProvisionRepo({ ulbId, accountNo });
 
   return {
     success: true,
@@ -55,7 +44,6 @@ async function getAccountBudgetProvisionService({ ulbId, accountNo }) {
   };
 }
 
-// 5. Get Work Provision
 async function getWorkProvisionService({ accountNo, ulbId }) {
   if (!accountNo) {
     throw new AppError("Account Number is required", 400);
@@ -65,11 +53,7 @@ async function getWorkProvisionService({ accountNo, ulbId }) {
     throw new AppError("ULB ID is required", 400);
   }
 
-  const data = await repo.getWorkProvisionRepo({
-    accountNo,
-    ulbId,
-  });
-
+  const data = await repo.getWorkProvisionRepo({ accountNo, ulbId });
   return {
     success: true,
     count: data.length,
@@ -77,10 +61,32 @@ async function getWorkProvisionService({ accountNo, ulbId }) {
   };
 }
 
+async function saveBudgetProvisionService(data) {
+  const { in_UserId, in_ulbid, in_mode, in_zonestr, in_provid } = data;
+
+  if (!in_UserId) throw new AppError("User ID is required", 400);
+  if (in_ulbid == null) throw new AppError("ULB ID is required", 400);
+  if (!in_zonestr) throw new AppError("Zone string is required", 400);
+  if (![1, 2, 3].includes(Number(in_mode))) {
+    throw new AppError("Invalid mode of access", 400);
+  }
+  if ([2, 3].includes(Number(in_mode)) && in_provid == null) {
+    throw new AppError("Provision ID is required", 400);
+  }
+
+  const result = await repo.saveBudgetProvisionRepo(data);
+
+  return {
+    success: result.out_ErrorCode === 9999,
+    errorCode: result.out_ErrorCode,
+    message: result.out_ErrorMsg,
+  };
+}
+
 module.exports = {
-  
   getWorkTypeService,
   getBudgetAccountService,
   getAccountBudgetProvisionService,
   getWorkProvisionService,
+  saveBudgetProvisionService,
 };
