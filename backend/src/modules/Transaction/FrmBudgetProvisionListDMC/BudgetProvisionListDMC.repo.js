@@ -78,26 +78,73 @@ async function saveBudgetProvisionRepo(data) {
     in_UserId: { val: data.in_UserId, type: oracledb.STRING, maxSize: 100 },
     in_ulbid: { val: data.in_ulbid, type: oracledb.NUMBER },
     in_deptid: { val: data.in_deptid ?? null, type: oracledb.NUMBER },
-    in_workname: { val: data.in_workname ?? null, type: oracledb.STRING, maxSize: 4000 },
+    in_workname: {
+      val: data.in_workname ?? null,
+      type: oracledb.STRING,
+      maxSize: 4000,
+    },
     in_workid: { val: data.in_workid ?? null, type: oracledb.NUMBER },
     in_reqamount: { val: data.in_reqamount ?? null, type: oracledb.NUMBER },
-    in_reqaccno: { val: data.in_reqaccno ?? null, type: oracledb.STRING, maxSize: 100 },
-    in_reqglcode: { val: data.in_reqglcode ?? null, type: oracledb.STRING, maxSize: 100 },
+    in_reqaccno: {
+      val: data.in_reqaccno ?? null,
+      type: oracledb.STRING,
+      maxSize: 100,
+    },
+    in_reqglcode: {
+      val: data.in_reqglcode ?? null,
+      type: oracledb.STRING,
+      maxSize: 100,
+    },
     in_ProvAmount: { val: data.in_ProvAmount ?? null, type: oracledb.NUMBER },
     in_RemAmount: { val: data.in_RemAmount ?? null, type: oracledb.NUMBER },
-    in_TotRemAmount: { val: data.in_TotRemAmount ?? null, type: oracledb.NUMBER },
-    in_bhd_eligible: { val: data.in_bhd_eligible ?? null, type: oracledb.STRING, maxSize: 10 },
+    in_TotRemAmount: {
+      val: data.in_TotRemAmount ?? null,
+      type: oracledb.NUMBER,
+    },
+    in_bhd_eligible: {
+      val: data.in_bhd_eligible ?? null,
+      type: oracledb.STRING,
+      maxSize: 10,
+    },
     in_mode: { val: data.in_mode, type: oracledb.NUMBER },
     in_provid: { val: data.in_provid ?? null, type: oracledb.NUMBER },
     in_zonestr: { val: data.in_zonestr, type: oracledb.STRING, maxSize: 4000 },
-    in_abhipray: { val: data.in_abhipray ?? null, type: oracledb.STRING, maxSize: 4000 },
-    in_fisibleflag: { val: data.in_fisibleflag ?? null, type: oracledb.STRING, maxSize: 10 },
-    in_finaloutcome: { val: data.in_finaloutcome ?? null, type: oracledb.STRING, maxSize: 4000 },
-    in_notfisiblereason: { val: data.in_notfisiblereason ?? null, type: oracledb.STRING, maxSize: 4000 },
-    in_aoname: { val: data.in_aoname ?? null, type: oracledb.STRING, maxSize: 200 },
-    in_aodesig: { val: data.in_aodesig ?? null, type: oracledb.STRING, maxSize: 200 },
+    in_abhipray: {
+      val: data.in_abhipray ?? null,
+      type: oracledb.STRING,
+      maxSize: 4000,
+    },
+    in_fisibleflag: {
+      val: data.in_fisibleflag ?? null,
+      type: oracledb.STRING,
+      maxSize: 10,
+    },
+    in_finaloutcome: {
+      val: data.in_finaloutcome ?? null,
+      type: oracledb.STRING,
+      maxSize: 4000,
+    },
+    in_notfisiblereason: {
+      val: data.in_notfisiblereason ?? null,
+      type: oracledb.STRING,
+      maxSize: 4000,
+    },
+    in_aoname: {
+      val: data.in_aoname ?? null,
+      type: oracledb.STRING,
+      maxSize: 200,
+    },
+    in_aodesig: {
+      val: data.in_aodesig ?? null,
+      type: oracledb.STRING,
+      maxSize: 200,
+    },
     out_ErrorCode: { type: oracledb.NUMBER, dir: oracledb.BIND_OUT },
-    out_ErrorMsg: { type: oracledb.STRING, dir: oracledb.BIND_OUT, maxSize: 4000 },
+    out_ErrorMsg: {
+      type: oracledb.STRING,
+      dir: oracledb.BIND_OUT,
+      maxSize: 4000,
+    },
   };
 
   const result = await executeProcedure({ sql, binds });
@@ -132,50 +179,53 @@ async function getBudgetProvisionAuthListRepo() {
 
   const result = await executeQuery(sql);
 
-  if (!result.success)
-    throw new Error(result.error);
+  if (!result.success) throw new Error(result.error);
 
   return result.rows;
 }
 
-async function getBudgetProvisionAuthDetailsRepo(
-  budgetProvisionId
-) {
+async function getBudgetProvisionAuthDetailsRepo(budgetProvisionId) {
   const sql = `
-    SELECT
-        bp.num_budgetprovision_id,
-        bp.num_budgetprovision_ulbid,
-        bp.num_budgetprovision_deptid,
-        dc.dept_marname,
-        dc.deptname,
-        bp.var_budgetprovision_workname,
-        wt.var_worktype_name,
-        bp.num_budgetprovision_workid,
-        bp.num_budgetprovision_reqamount,
-        bp.var_budgetprovision_reqaccno,
-        bp.var_budgetprovision_reqglcode,
-        bp.num_budgetprovision_provamount,
-        bp.num_budgetprovision_remamount,
-        bp.num_budgetprovision_totremamount,
-        bp.var_budgetprovision_bhd_eligible,
-        bp.var_budgetprovision_budgetno,
-        bp.var_budgetprovision_insby,
-        bp.dat_budgetprovision_insdate,
-        bp.var_budgetprovision_authby
-    FROM aoms_budgetprovision_mas bp
-    INNER JOIN vw_accdeptconfig dc
-        ON dc.deptid = bp.num_budgetprovision_deptid
-    INNER JOIN aoac_worktype_mas wt
-        ON wt.num_worktype_id = bp.num_budgetprovision_workid
-    WHERE bp.num_budgetprovision_id = :budgetProvisionId
+   select num_budgetprovision_id,
+            num_budgetprovision_ulbid,
+            num_budgetprovision_deptid,
+            var_dept_marname dept_marname,
+            var_dept_engname deptname,
+            var_budgetprovision_workname,
+            var_worktype_name,
+            num_budgetprovision_workid,
+            num_budgetprovision_reqamount,
+            var_budgetprovision_reqaccno,
+            var_budgetprovision_reqglcode,
+            num_budgetprovision_ProvAmount,
+            num_budgetprovision_RemAmount,
+            num_budgetprovision_TotRemAmount,
+            var_budgetprovision_bhd_eligible,
+            var_budgetprovision_budgetno,
+            var_budgetprovision_insby,
+            dat_budgetprovision_insdate,
+            var_budgetprovision_Authby ,
+            zonenames
+   from aoms_budgetprovision_mas 
+   inner join admins.aoms_dept_mas on num_dept_id = num_budgetprovision_deptid
+   inner join AOAC_WORKTYPE_MAS on num_worktype_id = num_budgetprovision_workid
+   left join (
+   SELECT num_budgetprovzone_provid,
+       var_budgetprovzone_budgetno,
+       LISTAGG(var_budgetprovzone_zonename, ', ')
+           WITHIN GROUP (ORDER BY num_budgetprovzone_zoneid) AS zonenames
+FROM aoms_budgetprovisionzone_det
+GROUP BY num_budgetprovzone_provid,
+         var_budgetprovzone_budgetno 
+   ) on  num_budgetprovision_id=num_budgetprovzone_provid and var_budgetprovision_budgetno=var_budgetprovzone_budgetno
+   where num_budgetprovision_id = :budgetProvisionId
   `;
 
   const result = await executeQuery(sql, {
     budgetProvisionId,
   });
 
-  if (!result.success)
-    throw new Error(result.error);
+  if (!result.success) throw new Error(result.error);
 
   return result.rows;
 }
@@ -187,5 +237,5 @@ module.exports = {
   getWorkProvisionRepo,
   saveBudgetProvisionRepo,
   getBudgetProvisionAuthListRepo,
-  getBudgetProvisionAuthDetailsRepo
+  getBudgetProvisionAuthDetailsRepo,
 };
