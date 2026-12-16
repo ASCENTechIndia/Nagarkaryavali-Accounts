@@ -147,9 +147,15 @@ async function saveBudgetProvisionRepo(data) {
     },
   };
 
+
   const result = await executeProcedure({ sql, binds });
+
+  console.log("saveBudgetProvisionRepo result:", result);
+
   if (!result.success) throw new Error(result.error);
   return result.outBinds;
+
+
 }
 
 async function getBudgetProvisionAuthListRepo() {
@@ -184,7 +190,12 @@ async function getBudgetProvisionAuthListRepo() {
   return result.rows;
 }
 
-async function getBudgetProvisionAuthDetailsRepo(budgetProvisionId) {
+async function getBudgetProvisionAuthDetailsRepo({ budgetProvisionId, registerNumber }) {
+
+  const whereClause = budgetProvisionId
+    ? "num_budgetprovision_id = :budgetProvisionId"
+    : "var_budgetprovision_budgetno = :registerNumber";
+
   const sql = `
    select num_budgetprovision_id,
             num_budgetprovision_ulbid,
@@ -205,6 +216,12 @@ async function getBudgetProvisionAuthDetailsRepo(budgetProvisionId) {
             var_budgetprovision_insby,
             dat_budgetprovision_insdate,
             var_budgetprovision_Authby ,
+            var_budgetprovision_aoname,
+            var_budgetprovision_aodesig,
+            var_budgetprovision_fisibleflag,
+            var_budgetprovision_finaloutcome,
+            var_budgetprovision_notfisiblereason,
+            var_budgetprovision_abhipray,
             zonenames
    from aoms_budgetprovision_mas 
    inner join admins.aoms_dept_mas on num_dept_id = num_budgetprovision_deptid
@@ -217,13 +234,21 @@ async function getBudgetProvisionAuthDetailsRepo(budgetProvisionId) {
 FROM aoms_budgetprovisionzone_det
 GROUP BY num_budgetprovzone_provid,
          var_budgetprovzone_budgetno 
-   ) on  num_budgetprovision_id=num_budgetprovzone_provid and var_budgetprovision_budgetno=var_budgetprovzone_budgetno
-   where num_budgetprovision_id = :budgetProvisionId
+   ) on  num_budgetprovision_id=num_budgetprovzone_provid 
+    and var_budgetprovision_budgetno=var_budgetprovzone_budgetno
+   where ${whereClause}
+   --num_budgetprovision_id = :budgetProvisionId
   `;
 
-  const result = await executeQuery(sql, {
-    budgetProvisionId,
-  });
+  const binds = budgetProvisionId
+    ? { budgetProvisionId }
+    : { registerNumber };
+
+  // const result = await executeQuery(sql, {
+  //   budgetProvisionId
+  // });
+
+  const result = await executeQuery(sql, binds);
 
   if (!result.success) throw new Error(result.error);
 

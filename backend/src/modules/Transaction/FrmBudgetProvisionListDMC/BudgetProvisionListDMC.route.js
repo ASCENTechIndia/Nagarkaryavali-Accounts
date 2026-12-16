@@ -25,5 +25,16 @@ router.post(
   controller.getBudgetProvisionAuthDetails
 );
 
+router.post(
+  "/generateCertificatePdf",
+  auth(),
+  controller.generateCertificatePdf
+);
+
+router.post(
+  "/getByRegisterNo",
+  auth(),
+  controller.getBudgetProvisionByBudgetNo
+);
 
 module.exports = router;

@@ -1,8 +1,9 @@
 import { Formik, Form } from "formik";
 import { motion } from "framer-motion";
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { useNavigate, useLocation } from "react-router-dom";
 import Swal from "sweetalert2";
+import axios from "axios";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -20,47 +21,277 @@ import { useAuth } from "@/context/AuthContext";
 const FrmAuthorizeMst = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+
+  const token = user?.token;
+  const ulbId = user?.ulbId;
+  const userId = user?.userId;
+
+  const BASE_URL = import.meta.env.VITE_BASE_URL;
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [details, setDetails] = useState(null);
+
+  const budgetProvisionId =
+    location.state?.provisionData?.NUM_BUDGETPROVISION_ID ||
+    location.state?.provisionData?.num_budgetprovision_id ||
+    null;
+
+  useEffect(() => {
+    if (!budgetProvisionId || !token) return;
+
+    const fetchDetails = async () => {
+      try {
+        Swal.fire({
+          title: "Loading...",
+          allowOutsideClick: false,
+          didOpen: () => Swal.showLoading(),
+        });
+
+        const res = await axios.post(
+          `${BASE_URL}/api/BudgetProvisionListDMC/budget-provision-auth-details`,
+          { budgetProvisionId },
+          { headers: { Authorization: `Bearer ${token}` } }
+        );
+
+        const item = res?.data?.data?.list?.[0] || null;
+        setDetails(item);
+      } catch (err) {
+        console.error("Details fetch error:", err);
+        Swal.fire({
+          text: "तपशील लोड करता आले नाही",
+          confirmButtonColor: "#1e3a8a",
+        });
+      } finally {
+        Swal.close();
+      }
+    };
+
+    fetchDetails();
+  }, [budgetProvisionId, token, BASE_URL]);
+
+  const formatCurrency = (val) => {
+    const num = Number(val) || 0;
+    return num.toLocaleString("en-IN");
+  };
+
+  const parseCurrency = (val) => {
+    if (val === null || val === undefined || val === "") return 0;
+    const n = Number(String(val).replace(/,/g, ""));
+    return Number.isNaN(n) ? 0 : n;
+  };
 
   const initialValues = {
-    departmentName: "पंचवटी परिसरतील रस्ता दुरुस्तीकरण",
-    workName: "पंचवटी परिसरतील रस्ता दुरुस्तीकरण",
-    workType: "प्रशासकीय विकास काम",
-    proposalNo: "3",
-    requiredFunds: "15,00,000",
-    accountHead: "लेखाशीर्ष-1 (उदा. स्थावर विकास)",
-    isAccountHeadApproved: "हो",
-    estimatedExpenditure: "5,00,000",
-    tenderAmount: "3,20,000",
-    requiredTenderAmount: "15,00,000",
-    tenderFeesAmount: "3,05,000",
-    proposalAvailableFunds: "प्रस्ताव योग्य असून तरतुद उपलब्ध आहे.",
+    departmentName: details?.DEPTNAME || details?.DEPT_MARNAME || "",
+    workName: details?.VAR_BUDGETPROVISION_WORKNAME || "",
+    workType: details?.VAR_WORKTYPE_NAME || "",
+    proposalNo: details?.ZONENAMES || "",
+    requiredFunds: formatCurrency(details?.NUM_BUDGETPROVISION_REQAMOUNT),
+    accountHead: details?.VAR_BUDGETPROVISION_REQACCNO || "",
+    isAccountHeadApproved:
+      details?.VAR_BUDGETPROVISION_BHD_ELIGIBLE === "Y"
+        ? "हो"
+        : details?.VAR_BUDGETPROVISION_BHD_ELIGIBLE === "N"
+        ? "नाही"
+        : "",
+    estimatedExpenditure: formatCurrency(
+      details?.NUM_BUDGETPROVISION_PROVAMOUNT
+    ),
+    tenderAmount: formatCurrency(details?.NUM_BUDGETPROVISION_REMAMOUNT),
+    requiredTenderAmount: formatCurrency(
+      details?.NUM_BUDGETPROVISION_REQAMOUNT
+    ),
+    tenderFeesAmount: formatCurrency(
+      details?.NUM_BUDGETPROVISION_TOTREMAMOUNT
+    ),
+    proposalAvailableFunds: "",
     isOfficerApproved: "true",
     isFundsAvailable: "true",
     finalDecision: "approved",
     rejectionReason: "",
-    aoName: "श्री. अ. व. पाटील",
+    aoName: details?.VAR_BUDGETPROVISION_AUTHBY || user?.userName || "",
     designation: "लेखा अधिकारी, धुळे महानगरपालिका",
   };
 
   const handleSave = async (values) => {
     if (isSubmitting) return;
+
+    // Rejection reason mandatory only if rejected
+    if (
+      values.finalDecision === "rejected" &&
+      (!values.rejectionReason || values.rejectionReason.trim() === "")
+    ) {
+      Swal.fire({
+        text: "प्रस्ताव अमान्य असल्यास कारण प्रविष्ट करणे आवश्यक आहे.",
+        confirmButtonColor: "#1e3a8a",
+      });
+      return;
+    }
+
     setIsSubmitting(true);
 
     try {
-      console.log("Submitting Authorization Master:", values);
+      const payload = {
+        in_UserId: userId,
+        in_ulbid: Number(ulbId),
+        in_deptid:
+          details?.NUM_BUDGETPROVISION_DEPTID != null
+            ? Number(details.NUM_BUDGETPROVISION_DEPTID)
+            : null,
+        in_workname: values.workName || null,
+        in_workid:
+          details?.NUM_BUDGETPROVISION_WORKID != null
+            ? Number(details.NUM_BUDGETPROVISION_WORKID)
+            : null,
+        in_reqamount: parseCurrency(values.requiredFunds),
+        in_reqaccno: values.accountHead ? String(values.accountHead) : null,
+        in_reqglcode: details?.VAR_BUDGETPROVISION_REQGLCODE
+          ? String(details.VAR_BUDGETPROVISION_REQGLCODE)
+          : null,
+        in_ProvAmount: parseCurrency(values.estimatedExpenditure),
+        in_RemAmount: parseCurrency(values.tenderAmount),
+        in_TotRemAmount: parseCurrency(values.tenderFeesAmount),
+        in_bhd_eligible:
+          values.isAccountHeadApproved === "हो"
+            ? "Y"
+            : values.isAccountHeadApproved === "नाही"
+            ? "N"
+            : null,
+        in_mode: 3,
+        in_provid:
+          budgetProvisionId != null ? Number(budgetProvisionId) : null,
+        in_zonestr: details?.ZONENAMES || "",
+        in_abhipray: values.proposalAvailableFunds || null,
+        // Fisible flag: A = Accept/Approved, R = Reject/Rejected
+        in_fisibleflag: values.finalDecision === "approved" ? "A" : "R",
+        in_finaloutcome:
+          values.finalDecision === "approved" ? "approved" : "rejected",
+        in_notfisiblereason:
+          values.finalDecision === "rejected"
+            ? values.rejectionReason || null
+            : null,
+        in_aoname: values.aoName || null,
+        in_aodesig: values.designation || null,
+      };
 
       Swal.fire({
-        text: "माहिती यशस्वीरित्या साठवली गेली",
+        title: "Saving...",
+        text: "माहिती जतन होत आहे, कृपया प्रतीक्षा करा",
+        allowOutsideClick: false,
+        showConfirmButton: false,
+        didOpen: () => Swal.showLoading(),
+      });
+
+      const res = await axios.post(
+        `${BASE_URL}/api/BudgetProvisionListDMC/saveBudgetProvision`,
+        payload,
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+
+      const result = res?.data?.data;
+
+      if (!result?.success) {
+        Swal.close();
+        Swal.fire({
+          title: "Error",
+          text: result?.message || "माहिती जतन करता आली नाही",
+          confirmButtonColor: "#1e3a8a",
+        });
+        return;
+      }
+
+      // Re-fetch latest row for backend-generated budget number
+      let latest = details;
+      try {
+        const detRes = await axios.post(
+          `${BASE_URL}/api/BudgetProvisionListDMC/budget-provision-auth-details`,
+          { budgetProvisionId: Number(budgetProvisionId) },
+          { headers: { Authorization: `Bearer ${token}` } }
+        );
+        latest = detRes?.data?.data?.list?.[0] || details;
+      } catch (e) {
+        console.error("Post-save details fetch failed:", e);
+      }
+
+      const pdfValues = {
+        registerNumber:
+          latest?.VAR_BUDGETPROVISION_BUDGETNO ||
+          details?.VAR_BUDGETPROVISION_BUDGETNO ||
+          "",
+        currentDate:
+          latest?.DAT_BUDGETPROVISION_INSDATE ||
+          details?.DAT_BUDGETPROVISION_INSDATE ||
+          "",
+        finalDecision: values.finalDecision,
+        departmentName: values.departmentName,
+        workName: values.workName,
+        workType: values.workType,
+        proposalNo: values.proposalNo,
+        requiredFunds: values.requiredFunds,
+        accountHead: values.accountHead,
+        isAccountHeadApproved: values.isAccountHeadApproved,
+        estimatedExpenditure: values.estimatedExpenditure,
+        tenderAmount: values.tenderAmount,
+        requiredTenderAmount: values.requiredTenderAmount,
+        tenderFeesAmount: values.tenderFeesAmount,
+        rejectionReason: values.rejectionReason,
+        aoName: values.aoName,
+        designation: values.designation,
+      };
+
+      try {
+        const pdfRes = await axios.post(
+          `${BASE_URL}/api/BudgetProvisionListDMC/generateCertificatePdf`,
+          { values: pdfValues, ulbId: Number(ulbId) },
+          {
+            headers: { Authorization: `Bearer ${token}` },
+            responseType: "blob",
+          }
+        );
+
+        Swal.close();
+
+        const blob = new Blob([pdfRes.data], { type: "application/pdf" });
+        const blobUrl = window.URL.createObjectURL(blob);
+
+        const newTab = window.open(blobUrl, "_blank");
+        if (!newTab) {
+          const link = document.createElement("a");
+          link.href = blobUrl;
+          link.setAttribute(
+            "download",
+            `Authorize_${values.finalDecision}_${(
+              pdfValues.registerNumber || "certificate"
+            ).replace(/\//g, "_")}.pdf`
+          );
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+        }
+
+        setTimeout(() => window.URL.revokeObjectURL(blobUrl), 60000);
+      } catch (pdfErr) {
+        Swal.close();
+        console.error("PDF generate/open error:", pdfErr);
+        Swal.fire({
+          text: "माहिती साठवली गेली, परंतु PDF तयार करता आले नाही.",
+          confirmButtonColor: "#1e3a8a",
+        });
+      }
+
+      Swal.fire({
+        text: result.message || "माहिती यशस्वीरित्या साठवली गेली",
         confirmButtonColor: "#1e3a8a",
       }).then(() => {
-        navigate("/Transactions/FrmAuthorizeList");
+        navigate("/Transactions/BudgetProvisionListDMC");
       });
     } catch (err) {
       console.error("SAVE ERROR:", err);
+      Swal.close();
       Swal.fire({
-        text: "Error while saving",
+        text:
+          err?.response?.data?.message ||
+          "सर्व्हर त्रुटी. कृपया नंतर प्रयत्न करा.",
         confirmButtonColor: "#1e3a8a",
       });
     } finally {
@@ -68,14 +299,53 @@ const FrmAuthorizeMst = () => {
     }
   };
 
+  if (!budgetProvisionId) {
+    return (
+      <Card className="m-4">
+        <CardContent className="p-6 text-center text-gray-600">
+          कृपया यादीतून एक प्रस्ताव निवडा.
+        </CardContent>
+      </Card>
+    );
+  }
+
   return (
     <Formik
       initialValues={initialValues}
-      onSubmit={(values) => {
-        handleSave(values);
-      }}
+      enableReinitialize
+      onSubmit={(values) => handleSave(values)}
     >
       {({ values, handleChange, setFieldValue }) => {
+        const isAnyRadioNo =
+          values.isOfficerApproved === "false" ||
+          values.isFundsAvailable === "false";
+
+        const syncDecision = (field, value) => {
+          setFieldValue(field, value);
+          const nextOfficer =
+            field === "isOfficerApproved" ? value : values.isOfficerApproved;
+          const nextFunds =
+            field === "isFundsAvailable" ? value : values.isFundsAvailable;
+          const shouldReject =
+            nextOfficer === "false" || nextFunds === "false";
+          setFieldValue("finalDecision", shouldReject ? "rejected" : "approved");
+        };
+
+        const handleDecisionChange = (v) => {
+          if (isAnyRadioNo && v === "approved") {
+            Swal.fire({
+              text: "एखादा पर्याय 'नाही' असल्यास प्रस्ताव अमान्य मानला जाईल.",
+              confirmButtonColor: "#1e3a8a",
+            });
+            return;
+          }
+          setFieldValue("finalDecision", v);
+          if (v === "approved") {
+            setFieldValue("isOfficerApproved", "true");
+            setFieldValue("isFundsAvailable", "true");
+          }
+        };
+
         return (
           <Form>
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
@@ -87,7 +357,6 @@ const FrmAuthorizeMst = () => {
                 </CardHeader>
 
                 <CardContent className="px-4 sm:px-6 space-y-6">
-                  {/* Top Form Grid - Editable Summary Fields */}
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-6 rounded-lg p-4 sm:p-6 whitespace-nowrap">
                     <div>
                       <Label text="विभागाचे नाव" />
@@ -97,7 +366,6 @@ const FrmAuthorizeMst = () => {
                         onChange={handleChange}
                       />
                     </div>
-
                     <div>
                       <Label text="कामाचे नाव" />
                       <Input
@@ -106,7 +374,6 @@ const FrmAuthorizeMst = () => {
                         onChange={handleChange}
                       />
                     </div>
-
                     <div>
                       <Label text="कामाचे स्वरूप" />
                       <Input
@@ -115,7 +382,6 @@ const FrmAuthorizeMst = () => {
                         onChange={handleChange}
                       />
                     </div>
-
                     <div>
                       <Label text="प्रभाग क्रमांक" />
                       <Input
@@ -124,7 +390,6 @@ const FrmAuthorizeMst = () => {
                         onChange={handleChange}
                       />
                     </div>
-
                     <div>
                       <Label text="आवश्यक रक्कम/निधी" />
                       <Input
@@ -133,7 +398,6 @@ const FrmAuthorizeMst = () => {
                         onChange={handleChange}
                       />
                     </div>
-
                     <div>
                       <Label text="लेखाशीर्ष" />
                       <Input
@@ -142,12 +406,13 @@ const FrmAuthorizeMst = () => {
                         onChange={handleChange}
                       />
                     </div>
-
                     <div>
                       <Label text="लेखाशीर्ष अनुज्ञेय आहे का?" />
                       <Select
                         value={values.isAccountHeadApproved}
-                        onValueChange={(v) => setFieldValue("isAccountHeadApproved", v)}
+                        onValueChange={(v) =>
+                          setFieldValue("isAccountHeadApproved", v)
+                        }
                       >
                         <SelectTrigger className="w-full border rounded-md">
                           <SelectValue placeholder="-- विकल्प निवडा --" />
@@ -158,7 +423,6 @@ const FrmAuthorizeMst = () => {
                         </SelectContent>
                       </Select>
                     </div>
-
                     <div>
                       <Label text="एकूण तरतूद" />
                       <Input
@@ -167,7 +431,6 @@ const FrmAuthorizeMst = () => {
                         onChange={handleChange}
                       />
                     </div>
-
                     <div>
                       <Label text="शिल्लक तरतूद" />
                       <Input
@@ -176,7 +439,6 @@ const FrmAuthorizeMst = () => {
                         onChange={handleChange}
                       />
                     </div>
-
                     <div>
                       <Label text="आवश्यक तरतूद" />
                       <Input
@@ -185,7 +447,6 @@ const FrmAuthorizeMst = () => {
                         onChange={handleChange}
                       />
                     </div>
-
                     <div>
                       <Label text="शिल्लक राहणारी तरतूद" />
                       <Input
@@ -196,9 +457,11 @@ const FrmAuthorizeMst = () => {
                     </div>
                   </div>
 
-                  {/* अनिर्णय Section */}
-                  <div className=" pl-6">
-                    <Label text="अभिप्राय" className="text-sm font-semibold text-gray-800" />
+                  <div className="pl-6">
+                    <Label
+                      text="अभिप्राय"
+                      className="text-sm font-semibold text-gray-800"
+                    />
                     <textarea
                       name="proposalAvailableFunds"
                       value={values.proposalAvailableFunds}
@@ -208,11 +471,10 @@ const FrmAuthorizeMst = () => {
                     />
                   </div>
 
-                  {/* Radio 1 and Radio 2 */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6 rounded-lg p-4 sm:p-6 whitespace-nowrap">
                     <Label
                       text="लेखाशीर्ष प्रस्तावित कामासाठी अनुज्ञेय/योग्य आहे का?"
-                      className="text-sm font-semibold text-gray-800 "
+                      className="text-sm font-semibold text-gray-800"
                     />
                     <div className="flex items-center gap-6">
                       <label className="flex items-center gap-2 text-sm cursor-pointer">
@@ -221,7 +483,7 @@ const FrmAuthorizeMst = () => {
                           name="isOfficerApproved"
                           value="true"
                           checked={values.isOfficerApproved === "true"}
-                          onChange={handleChange}
+                          onChange={() => syncDecision("isOfficerApproved", "true")}
                           className="accent-blue-900 w-4 h-4"
                         />
                         हो
@@ -232,7 +494,7 @@ const FrmAuthorizeMst = () => {
                           name="isOfficerApproved"
                           value="false"
                           checked={values.isOfficerApproved === "false"}
-                          onChange={handleChange}
+                          onChange={() => syncDecision("isOfficerApproved", "false")}
                           className="accent-blue-900 w-4 h-4"
                         />
                         नाही
@@ -241,7 +503,7 @@ const FrmAuthorizeMst = () => {
 
                     <Label
                       text="प्रस्तावित लेखाशीर्षातून आर्थिक तरतूद उपलब्ध करून देण्यास सहमती आहे का?"
-                      className="text-sm font-semibold text-gray-800 "
+                      className="text-sm font-semibold text-gray-800"
                     />
                     <div className="flex items-center gap-6">
                       <label className="flex items-center gap-2 text-sm cursor-pointer">
@@ -250,7 +512,7 @@ const FrmAuthorizeMst = () => {
                           name="isFundsAvailable"
                           value="true"
                           checked={values.isFundsAvailable === "true"}
-                          onChange={handleChange}
+                          onChange={() => syncDecision("isFundsAvailable", "true")}
                           className="accent-blue-900 w-4 h-4"
                         />
                         हो
@@ -261,7 +523,7 @@ const FrmAuthorizeMst = () => {
                           name="isFundsAvailable"
                           value="false"
                           checked={values.isFundsAvailable === "false"}
-                          onChange={handleChange}
+                          onChange={() => syncDecision("isFundsAvailable", "false")}
                           className="accent-blue-900 w-4 h-4"
                         />
                         नाही
@@ -269,12 +531,14 @@ const FrmAuthorizeMst = () => {
                     </div>
                   </div>
 
-                  {/* अंतिम निर्णय */}
                   <div className="pl-6">
-                    <Label text="अंतिम निर्णय" className="text-sm font-semibold text-gray-800" />
+                    <Label
+                      text="अंतिम निर्णय"
+                      className="text-sm font-semibold text-gray-800"
+                    />
                     <Select
                       value={values.finalDecision}
-                      onValueChange={(v) => setFieldValue("finalDecision", v)}
+                      onValueChange={handleDecisionChange}
                     >
                       <SelectTrigger className="w-full border border-gray-300 rounded-md">
                         <SelectValue placeholder="-- विकल्प निवडा --" />
@@ -284,12 +548,21 @@ const FrmAuthorizeMst = () => {
                         <SelectItem value="rejected">प्रस्ताव अमान्य</SelectItem>
                       </SelectContent>
                     </Select>
+                    {isAnyRadioNo && (
+                      <p className="text-xs text-red-600 pt-1">
+                        एखादा पर्याय 'नाही' निवडल्यामुळे प्रस्ताव आपोआप अमान्य
+                        मानला जाईल.
+                      </p>
+                    )}
                   </div>
 
-                  {/* Reason */}
                   <div className="pl-6">
                     <Label
-                      text="प्रस्ताव अमान्य करण्याचे कारण (अमान्य असल्यास आवश्यक)"
+                      text={
+                        values.finalDecision === "rejected"
+                          ? "प्रस्ताव अमान्य करण्याचे कारण *"
+                          : "प्रस्ताव अमान्य करण्याचे कारण (ऐच्छिक)"
+                      }
                       className="text-sm font-semibold text-gray-800 whitespace-nowrap"
                     />
                     <textarea
@@ -297,13 +570,26 @@ const FrmAuthorizeMst = () => {
                       value={values.rejectionReason}
                       onChange={handleChange}
                       rows={2}
-                      className="w-full border border-gray-300 rounded-md p-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-900"
+                      className={`w-full border rounded-md p-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-900 ${
+                        values.finalDecision === "rejected"
+                          ? "border-red-500"
+                          : "border-gray-300"
+                      }`}
                     />
+                    {values.finalDecision === "rejected" &&
+                      (!values.rejectionReason ||
+                        values.rejectionReason.trim() === "") && (
+                        <p className="text-xs text-red-600 pt-1">
+                          कृपया अमान्य करण्याचे कारण प्रविष्ट करा.
+                        </p>
+                      )}
                   </div>
 
-                  {/* AO Name and Designation*/}
                   <div className="grid grid-cols-1 md:grid-cols-7 gap-6 rounded-lg sm:pt-2 pl-6 whitespace-nowrap">
-                    <Label text="AO चे नाव" className="text-sm font-semibold text-gray-800" />
+                    <Label
+                      text="AO चे नाव"
+                      className="text-sm font-semibold text-gray-800"
+                    />
                     <Input
                       name="aoName"
                       value={values.aoName}
@@ -313,7 +599,10 @@ const FrmAuthorizeMst = () => {
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-7 gap-6 rounded-lg sm:pt-2 pl-6 whitespace-nowrap">
-                    <Label text="पद" className="text-sm font-semibold text-gray-800" />
+                    <Label
+                      text="पद"
+                      className="text-sm font-semibold text-gray-800"
+                    />
                     <Input
                       name="designation"
                       value={values.designation}
@@ -322,7 +611,6 @@ const FrmAuthorizeMst = () => {
                     />
                   </div>
 
-                  {/* Submit / Back */}
                   <div className="pt-2 flex justify-center gap-3">
                     <Button
                       type="submit"
@@ -334,7 +622,9 @@ const FrmAuthorizeMst = () => {
                     <Button
                       type="button"
                       variant="outline"
-                      onClick={() => navigate("/Transactions/FrmAuthorizeList")}
+                      onClick={() =>
+                        navigate("/Transactions/BudgetProvisionListDMC")
+                      }
                     >
                       परत
                     </Button>

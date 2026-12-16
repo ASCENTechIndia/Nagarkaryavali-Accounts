@@ -94,27 +94,35 @@ async function getBudgetProvisionAuthListService() {
   };
 }
 
-async function getBudgetProvisionAuthDetailsService(
-  budgetProvisionId
-) {
-  if (!budgetProvisionId) {
-    throw new AppError(
-      "Budget Provision ID is required",
-      400
-    );
-  }
+// async function getBudgetProvisionAuthDetailsService(
+//   budgetProvisionId
+// ) {
+//   if (!budgetProvisionId) {
+//     throw new AppError(
+//       "Budget Provision ID is required",
+//       400
+//     );
+//   }
 
-  const data =
-    await repo.getBudgetProvisionAuthDetailsRepo(
-      budgetProvisionId
-    );
+//   const data =
+//     await repo.getBudgetProvisionAuthDetailsRepo(
+//       budgetProvisionId
+//     );
 
-  return {
-    success: true,
-    count: data.length,
-    list: data,
-  };
+//   return {
+//     success: true,
+//     count: data.length,
+//     list: data,
+//   };
+// }
+
+async function getBudgetProvisionAuthDetailsService(params) {
+  const data = await repo.getBudgetProvisionAuthDetailsRepo(
+    typeof params === "object" ? params : { budgetProvisionId: params }
+  );
+  return { success: true, count: data.length, list: data };
 }
+
 
 module.exports = {
   getWorkTypeService,

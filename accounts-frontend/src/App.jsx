@@ -126,6 +126,8 @@ import BudgetProvisionMstDMC from "./pages/Transaction/BudgetProvisionMstDMC";
 import FrmAuthorizeMst from "./pages/Transaction/FrmAuthorizeMst";
 import FrmAuthorizeList from "./pages/Transaction/FrmAuthorizeList";
 
+import FrmAuthorizeCertificateSearch from "./pages/Transaction/FrmAuthorizeCertificateSearch";
+
 const Home = () => <Button>Click me</Button>;
 
 export const router = createBrowserRouter([
@@ -623,6 +625,10 @@ export const router = createBrowserRouter([
        {
         path:"Transactions/FrmAuthorizeList",
         element:<FrmAuthorizeList />,
+       },
+       {
+        path:"Transactions/FrmAuthorizeCertificateSearch",
+        element:<FrmAuthorizeCertificateSearch />,
        },
     ],
   },
