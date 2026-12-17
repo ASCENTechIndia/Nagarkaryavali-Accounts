@@ -35,7 +35,8 @@ exports.saveBudgetProvision = asyncHandler(async (req, res) => {
 });
 
 exports.getBudgetProvisionAuthList = asyncHandler(async (req, res) => {
-  const data = await service.getBudgetProvisionAuthListService();
+  const { ulbId } = req.body;
+  const data = await service.getBudgetProvisionAuthListService({ulbId});
 
   return ok(
     res,

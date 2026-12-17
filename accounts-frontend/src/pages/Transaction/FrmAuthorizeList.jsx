@@ -34,7 +34,7 @@ const FrmAuthorizeList = () => {
 
       const res = await axios.post(
         `${BASE_URL}/api/BudgetProvisionListDMC/budget-provision-auth-list`,
-        {},
+        { ulbId: Number(ulbId) },
         {
           headers: {
             Authorization: `Bearer ${token}`,

@@ -158,7 +158,7 @@ async function saveBudgetProvisionRepo(data) {
 
 }
 
-async function getBudgetProvisionAuthListRepo() {
+async function getBudgetProvisionAuthListRepo({ulbId}) {
   const sql = `
     SELECT
         num_budgetprovision_id,
@@ -179,11 +179,11 @@ async function getBudgetProvisionAuthListRepo() {
         dat_budgetprovision_insdate,
         var_budgetprovision_authby
     FROM aoms_budgetprovision_mas
-    WHERE UPPER(var_budgetprovision_authflag) = 'P'
+    WHERE UPPER(var_budgetprovision_authflag) = 'P' AND num_budgetprovision_ulbid = :ulbId
     ORDER BY num_budgetprovision_id DESC
   `;
 
-  const result = await executeQuery(sql);
+  const result = await executeQuery(sql, { ulbId });
 
   if (!result.success) throw new Error(result.error);
 
