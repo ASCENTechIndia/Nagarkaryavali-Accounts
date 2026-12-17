@@ -872,8 +872,8 @@ const FrmBudgetAccountMap = () => {
                     headers={headers}
                     data={transformedTableData}
                     keyMapping={keyMapping}
-                    pagination={true}
-                    rowsPerPage={5}
+                    pagination={false}
+                    // rowsPerPage={5}
                     className="max-md:min-w-380"
                   />
 
