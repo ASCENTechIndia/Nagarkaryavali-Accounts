@@ -195,8 +195,11 @@ const BudgetProvisionMstDMC = () => {
         setDetails(item);
 
         if (item?.VAR_BUDGETPROVISION_REQACCNO) {
-          fetchAccountProvision(String(item.VAR_BUDGETPROVISION_REQACCNO));
-          fetchWorkProvision(String(item.VAR_BUDGETPROVISION_REQACCNO));
+          const accountNo = String(item.VAR_BUDGETPROVISION_REQACCNO);
+          await Promise.all([
+            fetchAccountProvision(accountNo),
+            fetchWorkProvision(accountNo),
+          ]);
         }
       } catch (err) {
         console.error("Details fetch error:", err);

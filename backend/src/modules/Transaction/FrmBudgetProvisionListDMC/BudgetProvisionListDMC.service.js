@@ -83,9 +83,9 @@ async function saveBudgetProvisionService(data) {
   };
 }
 
-async function getBudgetProvisionAuthListService() {
+async function getBudgetProvisionAuthListService({ulbId}) {
   const data =
-    await repo.getBudgetProvisionAuthListRepo();
+    await repo.getBudgetProvisionAuthListRepo({ulbId});
 
   return {
     success: true,
