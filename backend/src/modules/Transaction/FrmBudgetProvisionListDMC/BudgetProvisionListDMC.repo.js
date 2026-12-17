@@ -147,7 +147,7 @@ async function saveBudgetProvisionRepo(data) {
     },
   };
 
-
+  console.log("saveBudgetProvisionRepo binds:", binds);
   const result = await executeProcedure({ sql, binds });
 
   console.log("saveBudgetProvisionRepo result:", result);

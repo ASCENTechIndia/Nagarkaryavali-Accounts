@@ -69,7 +69,7 @@ const BudgetProvisionListDMC = () => {
   };
 
   const handleSelect = (row) => {
-    navigate("/Transactions/FrmAuthorizeMst", {
+    navigate("/Transactions/BudgetProvisionMstDMC", {
       state: {
         mode: 2,
         provisionData: row
@@ -78,7 +78,7 @@ const BudgetProvisionListDMC = () => {
   };
 
   const headers = [
-    // "Select",
+    "Select",
     "कामाचे नाव",
     "Budget Number",
     "आवश्यक रक्कम (₹)",
@@ -88,7 +88,7 @@ const BudgetProvisionListDMC = () => {
   ];
 
   const keyMapping = {
-    // Select: "select",
+    Select: "select",
     "कामाचे नाव": "workName",
     "Budget Number": "budgetNumber",
     "आवश्यक रक्कम (₹)": "reqAmount",
@@ -119,17 +119,17 @@ const BudgetProvisionListDMC = () => {
     <Formik enableReinitialize initialValues={initialValues} onSubmit={() => {}}>
       {() => {
         const tableRows = filteredData.map((row) => ({
-          // select: (
-          //   <Button
-          //     type="button"
-          //     variant="link"
-          //     size="sm"
-          //     className="text-blue-700 px-0 cursor-pointer hover:text-blue-900"
-          //     onClick={() => handleSelect(row)}
-          //   >
-          //     निवडा
-          //   </Button>
-          // ),
+          select: (
+            <Button
+              type="button"
+              variant="link"
+              size="sm"
+              className="text-blue-700 px-0 cursor-pointer hover:text-blue-900"
+              onClick={() => handleSelect(row)}
+            >
+              निवडा
+            </Button>
+          ),
           workName: row.VAR_BUDGETPROVISION_WORKNAME || "",
           budgetNumber: row.VAR_BUDGETPROVISION_BUDGETNO || "",
           reqAmount: formatCurrency(row.NUM_BUDGETPROVISION_REQAMOUNT),

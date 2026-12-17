@@ -55,6 +55,11 @@ const BudgetProvisionMstDMC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [loadingProvision, setLoadingProvision] = useState(false);
   const [accountProvisionGlCode, setAccountProvisionGlCode] = useState(null);
+  const [detailsLoading, setDetailsLoading] = useState(false);
+  const [details, setDetails] = useState(null);
+
+  const budgetProvisionId = provisionData?.NUM_BUDGETPROVISION_ID ??
+    provisionData?.num_budgetprovision_id ?? null;
 
   const BASE_URL = import.meta.env.VITE_BASE_URL;
 
@@ -168,6 +173,72 @@ const BudgetProvisionMstDMC = () => {
     fetchBudgetAccounts();
   }, [ulbId, fetchDepartments, fetchWorkTypes, fetchBudgetAccounts]);
 
+  useEffect(() => {
+    if (mode !== 2 || !budgetProvisionId || !token) return;
+
+    const fetchDetails = async () => {
+      setDetailsLoading(true);
+      try {
+        Swal.fire({
+          title: "Loading...",
+          allowOutsideClick: false,
+          didOpen: () => Swal.showLoading(),
+        });
+
+        const res = await axios.post(
+          `${BASE_URL}/api/BudgetProvisionListDMC/budget-provision-auth-details`,
+          { budgetProvisionId: Number(budgetProvisionId) },
+          authHeaders()
+        );
+
+        const item = res?.data?.data?.list?.[0] || null;
+        setDetails(item);
+
+        if (item?.VAR_BUDGETPROVISION_REQACCNO) {
+          fetchAccountProvision(String(item.VAR_BUDGETPROVISION_REQACCNO));
+          fetchWorkProvision(String(item.VAR_BUDGETPROVISION_REQACCNO));
+        }
+      } catch (err) {
+        console.error("Details fetch error:", err);
+        Swal.fire({
+          text: "तपशील लोड करता आले नाही",
+          confirmButtonColor: "#1e3a8a",
+        });
+      } finally {
+        Swal.close();
+        setDetailsLoading(false);
+      }
+    };
+
+    fetchDetails();
+  }, [mode, budgetProvisionId, token, BASE_URL, authHeaders, fetchAccountProvision, fetchWorkProvision]);
+
+  const parseZoneNames = (zoneNames) => {
+    if (!zoneNames) return { prabhags: [], isOtherAdminWork: false };
+
+    const parts = String(zoneNames)
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+    const prabhags = [];
+    let isOtherAdminWork = false;
+
+    parts.forEach((p) => {
+      if (/^\d+$/.test(p)) {
+        if (Number(p) === 99) {
+          isOtherAdminWork = true;
+        } else {
+          prabhags.push(p);
+        }
+      } else {
+        isOtherAdminWork = true;
+      }
+    });
+
+    return { prabhags, isOtherAdminWork };
+  };
+  
   const formatCurrency = (num) => {
     const val = Number(num) || 0;
     const isNegative = val < 0;
@@ -237,6 +308,8 @@ const BudgetProvisionMstDMC = () => {
       const requiredAmt = parseFloat(values.requiredAmount) || 0;
       const remainingProvision = (workProvision || 0) - requiredAmt;
 
+      const isEdit = mode === 2;
+
       const payload = {
         in_UserId: userId,
         in_ulbid: Number(ulbId),
@@ -250,8 +323,8 @@ const BudgetProvisionMstDMC = () => {
         in_RemAmount: requiredAmt,
         in_TotRemAmount: remainingProvision,
         in_bhd_eligible: values.isPermissible,
-        in_mode: 1,
-        in_provid: null,
+        in_mode: isEdit ? 2 : 1, 
+        in_provid: isEdit ? Number(budgetProvisionId) : null,
         in_zonestr: in_zonestr,
         in_abhipray: null,
         in_fisibleflag: null,
@@ -311,17 +384,61 @@ const BudgetProvisionMstDMC = () => {
   return (
     <Formik
       initialValues={
-        mode === 2 && provisionData
+        mode === 2 && details
+          ? (() => {
+              const { prabhags, isOtherAdminWork } = parseZoneNames(
+                details.ZONENAMES
+              );
+              return {
+                ...initialValues,
+                vibhag:
+                  details.NUM_BUDGETPROVISION_DEPTID?.toString() || "",
+                workName: details.VAR_BUDGETPROVISION_WORKNAME || "",
+                workNature:
+                  details.NUM_BUDGETPROVISION_WORKID?.toString() || "",
+                selectedPrabhags: prabhags,
+                isOtherAdminWork: isOtherAdminWork,
+                requiredAmount:
+                  details.NUM_BUDGETPROVISION_REQAMOUNT?.toString() || "",
+                budgetHead: details.VAR_BUDGETPROVISION_REQACCNO
+                ? String(details.VAR_BUDGETPROVISION_REQACCNO)
+                : "",
+                isPermissible:
+                  details.VAR_BUDGETPROVISION_BHD_ELIGIBLE === "N" ? "N" : "Y",
+              };
+            })()
+          : mode === 2 && provisionData
           ? {
               ...initialValues,
-              vibhag: provisionData.deptId?.toString() || "",
-              workName: provisionData.workName || "",
-              workNature: provisionData.workNature || "",
-              selectedPrabhags: provisionData.prabhags || [],
-              isOtherAdminWork: provisionData.isOtherAdminWork || false,
-              requiredAmount: provisionData.requiredAmount?.toString() || "",
-              budgetHead: provisionData.budgetHead || "",
-              isPermissible: provisionData.isPermissible || "yes",
+              vibhag:
+                provisionData.num_budgetprovision_deptid?.toString() ||
+                provisionData.NUM_BUDGETPROVISION_DEPTID?.toString() ||
+                "",
+              workName:
+                provisionData.var_budgetprovision_workname ||
+                provisionData.VAR_BUDGETPROVISION_WORKNAME ||
+                "",
+              workNature:
+                provisionData.num_budgetprovision_workid?.toString() ||
+                provisionData.NUM_BUDGETPROVISION_WORKID?.toString() ||
+                "",
+              requiredAmount:
+                provisionData.num_budgetprovision_reqamount?.toString() ||
+                provisionData.NUM_BUDGETPROVISION_REQAMOUNT?.toString() ||
+                "",
+              budgetHead:
+                provisionData.var_budgetprovision_reqaccno ||
+                provisionData.VAR_BUDGETPROVISION_REQACCNO
+                  ? String(
+                      provisionData.var_budgetprovision_reqaccno ||
+                        provisionData.VAR_BUDGETPROVISION_REQACCNO
+                    )
+                  : "",
+              isPermissible:
+                provisionData.var_budgetprovision_bhd_eligible === "N" ||
+                provisionData.VAR_BUDGETPROVISION_BHD_ELIGIBLE === "N"
+                  ? "N"
+                  : "Y",
             }
           : initialValues
       }
@@ -364,6 +481,15 @@ const BudgetProvisionMstDMC = () => {
             ]);
           }
         };
+
+        console.log("budgetHead:", values.budgetHead);
+        console.log("budgetAccounts length:", budgetAccounts.length);
+        console.log(
+          "match found:",
+          budgetAccounts.some(
+            (a) => String(a.ACCOUNTNO) === String(values.budgetHead)
+          )
+        );
 
         return (
           <Form>
@@ -511,7 +637,7 @@ const BudgetProvisionMstDMC = () => {
                           label: `${acc.ACCOUNTNO} - ${acc.ACCNAME}`,
                           value: String(acc.ACCOUNTNO),
                         }))}
-                        value={values.budgetHead}
+                        value={budgetAccounts.length > 0 ? String(values.budgetHead || "") : ""}
                         onChange={handleBudgetHeadChange}
                         className="w-full h-9"
                       />
