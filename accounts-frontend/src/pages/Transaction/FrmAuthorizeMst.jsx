@@ -110,13 +110,12 @@ const FrmAuthorizeMst = () => {
     finalDecision: "approved",
     rejectionReason: "",
     aoName: details?.VAR_BUDGETPROVISION_AUTHBY || user?.userName || "",
-    designation: "लेखा अधिकारी, धुळे महानगरपालिका",
+    designation: "",
   };
 
   const handleSave = async (values) => {
     if (isSubmitting) return;
 
-    // Rejection reason mandatory only if rejected
     if (
       values.finalDecision === "rejected" &&
       (!values.rejectionReason || values.rejectionReason.trim() === "")
@@ -162,7 +161,6 @@ const FrmAuthorizeMst = () => {
           budgetProvisionId != null ? Number(budgetProvisionId) : null,
         in_zonestr: details?.ZONENAMES || "",
         in_abhipray: values.proposalAvailableFunds || null,
-        // Fisible flag: A = Accept/Approved, R = Reject/Rejected
         in_fisibleflag: values.finalDecision === "approved" ? "A" : "R",
         in_finaloutcome:
           values.finalDecision === "approved" ? "approved" : "rejected",
@@ -200,7 +198,6 @@ const FrmAuthorizeMst = () => {
         return;
       }
 
-      // Re-fetch latest row for backend-generated budget number
       let latest = details;
       try {
         const detRes = await axios.post(
@@ -283,7 +280,7 @@ const FrmAuthorizeMst = () => {
         text: result.message || "माहिती यशस्वीरित्या साठवली गेली",
         confirmButtonColor: "#1e3a8a",
       }).then(() => {
-        navigate("/Transactions/BudgetProvisionListDMC");
+        navigate("/Transactions/FrmAuthorizeList");
       });
     } catch (err) {
       console.error("SAVE ERROR:", err);
@@ -357,103 +354,105 @@ const FrmAuthorizeMst = () => {
                 </CardHeader>
 
                 <CardContent className="px-4 sm:px-6 space-y-6">
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6 rounded-lg p-4 sm:p-6 whitespace-nowrap">
-                    <div>
-                      <Label text="विभागाचे नाव" />
-                      <Input
-                        name="departmentName"
-                        value={values.departmentName}
-                        onChange={handleChange}
-                      />
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-4 rounded-lg p-4 sm:p-6">
+                     
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="text-sm font-semibold text-gray-800 w-40 shrink-0">
+                        विभागाचे नाव :
+                      </span>
+                      <span className="text-sm font-semibold text-gray-900 truncate">
+                        {values.departmentName || "-"}
+                      </span>
                     </div>
-                    <div>
-                      <Label text="कामाचे नाव" />
-                      <Input
-                        name="workName"
-                        value={values.workName}
-                        onChange={handleChange}
-                      />
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="text-sm font-semibold text-gray-800 w-40 shrink-0">
+                        कामाचे नाव :
+                      </span>
+                      <span className="text-sm font-semibold text-gray-900 truncate">
+                        {values.workName || "-"}
+                      </span>
                     </div>
-                    <div>
-                      <Label text="कामाचे स्वरूप" />
-                      <Input
-                        name="workType"
-                        value={values.workType}
-                        onChange={handleChange}
-                      />
+
+                     
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="text-sm font-semibold text-gray-800 w-40 shrink-0">
+                        कामाचे स्वरूप :
+                      </span>
+                      <span className="text-sm font-semibold text-gray-900 truncate">
+                        {values.workType || "-"}
+                      </span>
                     </div>
-                    <div>
-                      <Label text="प्रभाग क्रमांक" />
-                      <Input
-                        name="proposalNo"
-                        value={values.proposalNo}
-                        onChange={handleChange}
-                      />
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="text-sm font-semibold text-gray-800 w-40 shrink-0">
+                        प्रभाग क्रमांक :
+                      </span>
+                      <span className="text-sm font-semibold text-gray-900 whitespace-normal">
+                        {values.proposalNo || "-"}
+                      </span>
                     </div>
-                    <div>
-                      <Label text="आवश्यक रक्कम/निधी" />
-                      <Input
-                        name="requiredFunds"
-                        value={values.requiredFunds}
-                        onChange={handleChange}
-                      />
+
+                     
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="text-sm font-semibold text-gray-800 w-40 shrink-0">
+                        आवश्यक रक्कम/निधी :
+                      </span>
+                      <span className="text-sm font-semibold text-gray-900">
+                        ₹ {values.requiredFunds || "0"}
+                      </span>
                     </div>
-                    <div>
-                      <Label text="लेखाशीर्ष" />
-                      <Input
-                        name="accountHead"
-                        value={values.accountHead}
-                        onChange={handleChange}
-                      />
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="text-sm font-semibold text-gray-800 w-40 shrink-0">
+                        लेखाशीर्ष :
+                      </span>
+                      <span className="text-sm font-semibold text-gray-900 truncate">
+                        {values.accountHead || "-"}
+                      </span>
                     </div>
-                    <div>
-                      <Label text="लेखाशीर्ष अनुज्ञेय आहे का?" />
-                      <Select
-                        value={values.isAccountHeadApproved}
-                        onValueChange={(v) =>
-                          setFieldValue("isAccountHeadApproved", v)
-                        }
-                      >
-                        <SelectTrigger className="w-full border rounded-md">
-                          <SelectValue placeholder="-- विकल्प निवडा --" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="हो">हो</SelectItem>
-                          <SelectItem value="नाही">नाही</SelectItem>
-                        </SelectContent>
-                      </Select>
+
+                     
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="text-sm font-semibold text-gray-800 w-40 shrink-0">
+                        लेखाशीर्ष अनुज्ञेय आहे का? :
+                      </span>
+                      <span className="text-sm font-semibold text-gray-900">
+                        {values.isAccountHeadApproved || "-"}
+                      </span>
                     </div>
-                    <div>
-                      <Label text="एकूण तरतूद" />
-                      <Input
-                        name="estimatedExpenditure"
-                        value={values.estimatedExpenditure}
-                        onChange={handleChange}
-                      />
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="text-sm font-semibold text-gray-800 w-40 shrink-0">
+                        एकूण तरतूद :
+                      </span>
+                      <span className="text-sm font-semibold text-gray-900">
+                        ₹ {values.estimatedExpenditure || "0"}
+                      </span>
                     </div>
-                    <div>
-                      <Label text="शिल्लक तरतूद" />
-                      <Input
-                        name="tenderAmount"
-                        value={values.tenderAmount}
-                        onChange={handleChange}
-                      />
+
+                     
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="text-sm font-semibold text-gray-800 w-40 shrink-0">
+                        शिल्लक तरतूद :
+                      </span>
+                      <span className="text-sm font-semibold text-gray-900">
+                        ₹ {values.tenderAmount || "0"}
+                      </span>
                     </div>
-                    <div>
-                      <Label text="आवश्यक तरतूद" />
-                      <Input
-                        name="requiredTenderAmount"
-                        value={values.requiredTenderAmount}
-                        onChange={handleChange}
-                      />
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="text-sm font-semibold text-gray-800 w-40 shrink-0">
+                        आवश्यक तरतूद :
+                      </span>
+                      <span className="text-sm font-semibold text-gray-900">
+                        ₹ {values.requiredTenderAmount || "0"}
+                      </span>
                     </div>
-                    <div>
-                      <Label text="शिल्लक राहणारी तरतूद" />
-                      <Input
-                        name="tenderFeesAmount"
-                        value={values.tenderFeesAmount}
-                        onChange={handleChange}
-                      />
+
+                     
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="text-sm font-semibold text-gray-800 w-40 shrink-0">
+                        शिल्लक राहणारी तरतूद :
+                      </span>
+                      <span className="text-sm font-semibold text-gray-900">
+                        ₹ {values.tenderFeesAmount || "0"}
+                      </span>
                     </div>
                   </div>
 
@@ -471,6 +470,7 @@ const FrmAuthorizeMst = () => {
                     />
                   </div>
 
+                   
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6 rounded-lg p-4 sm:p-6 whitespace-nowrap">
                     <Label
                       text="लेखाशीर्ष प्रस्तावित कामासाठी अनुज्ञेय/योग्य आहे का?"
@@ -531,6 +531,7 @@ const FrmAuthorizeMst = () => {
                     </div>
                   </div>
 
+                   
                   <div className="pl-6">
                     <Label
                       text="अंतिम निर्णय"
@@ -556,12 +557,13 @@ const FrmAuthorizeMst = () => {
                     )}
                   </div>
 
+                   
                   <div className="pl-6">
                     <Label
                       text={
                         values.finalDecision === "rejected"
-                          ? "प्रस्ताव अमान्य करण्याचे कारण *"
-                          : "प्रस्ताव अमान्य करण्याचे कारण (ऐच्छिक)"
+                          ? "प्रस्ताव अमान्य करण्याचे कारण (आवश्यक)"
+                          : "प्रस्ताव अमान्य करण्याचे कारण"
                       }
                       className="text-sm font-semibold text-gray-800 whitespace-nowrap"
                     />
@@ -585,6 +587,7 @@ const FrmAuthorizeMst = () => {
                       )}
                   </div>
 
+                   
                   <div className="grid grid-cols-1 md:grid-cols-7 gap-6 rounded-lg sm:pt-2 pl-6 whitespace-nowrap">
                     <Label
                       text="AO चे नाव"
@@ -594,10 +597,10 @@ const FrmAuthorizeMst = () => {
                       name="aoName"
                       value={values.aoName}
                       onChange={handleChange}
-                      className="border-gray-800 focus-visible:ring-blue-900"
                     />
                   </div>
 
+                  
                   <div className="grid grid-cols-1 md:grid-cols-7 gap-6 rounded-lg sm:pt-2 pl-6 whitespace-nowrap">
                     <Label
                       text="पद"
@@ -607,10 +610,10 @@ const FrmAuthorizeMst = () => {
                       name="designation"
                       value={values.designation}
                       onChange={handleChange}
-                      className="bg-gray-50 text-gray-700"
                     />
                   </div>
 
+                   
                   <div className="pt-2 flex justify-center gap-3">
                     <Button
                       type="submit"
@@ -623,7 +626,7 @@ const FrmAuthorizeMst = () => {
                       type="button"
                       variant="outline"
                       onClick={() =>
-                        navigate("/Transactions/BudgetProvisionListDMC")
+                        navigate("/Transactions/FrmAuthorizeList")
                       }
                     >
                       परत
