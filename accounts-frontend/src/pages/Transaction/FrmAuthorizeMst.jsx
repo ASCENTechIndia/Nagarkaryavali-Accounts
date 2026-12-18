@@ -82,36 +82,36 @@ const FrmAuthorizeMst = () => {
   };
 
   const initialValues = {
-    departmentName: details?.DEPTNAME || details?.DEPT_MARNAME || "",
-    workName: details?.VAR_BUDGETPROVISION_WORKNAME || "",
-    workType: details?.VAR_WORKTYPE_NAME || "",
-    proposalNo: details?.ZONENAMES || "",
-    requiredFunds: formatCurrency(details?.NUM_BUDGETPROVISION_REQAMOUNT),
-    accountHead: details?.VAR_BUDGETPROVISION_REQACCNO || "",
-    isAccountHeadApproved:
-      details?.VAR_BUDGETPROVISION_BHD_ELIGIBLE === "Y"
-        ? "हो"
-        : details?.VAR_BUDGETPROVISION_BHD_ELIGIBLE === "N"
-        ? "नाही"
-        : "",
-    estimatedExpenditure: formatCurrency(
-      details?.NUM_BUDGETPROVISION_PROVAMOUNT
-    ),
-    tenderAmount: formatCurrency(details?.NUM_BUDGETPROVISION_REMAMOUNT),
-    requiredTenderAmount: formatCurrency(
-      details?.NUM_BUDGETPROVISION_REQAMOUNT
-    ),
-    tenderFeesAmount: formatCurrency(
-      details?.NUM_BUDGETPROVISION_TOTREMAMOUNT
-    ),
-    proposalAvailableFunds: "",
-    isOfficerApproved: "true",
-    isFundsAvailable: "true",
-    finalDecision: "approved",
-    rejectionReason: "",
-    aoName: details?.VAR_BUDGETPROVISION_AUTHBY || user?.userName || "",
-    designation: "",
-  };
+  departmentName: details?.DEPT_NAME || details?.DEPT_MAR_NAME || "",
+  workName: details?.VAR_BUDGETPROVISION_WORKNAME || "",
+  workType: details?.VAR_WORKTYPE_NAME || "",
+  proposalNo: details?.ZONENAMES || "",
+  requiredFunds: formatCurrency(details?.NUM_BUDGETPROVISION_REQAMOUNT),
+  accountHead: details?.VAR_BUDGETPROVISION_REQACCNO || "",
+  isAccountHeadApproved:
+    details?.VAR_BUDGETPROVISION_BHD_ELIGIBLE === "Y"
+      ? "हो"
+      : details?.VAR_BUDGETPROVISION_BHD_ELIGIBLE === "N"
+      ? "नाही"
+      : "",
+  estimatedExpenditure: formatCurrency(details?.ACCOUNT_PROVISION),
+  tenderAmount: formatCurrency(details?.AVAILABLE_BALANCE),
+  requiredTenderAmount: formatCurrency(details?.NUM_BUDGETPROVISION_REQAMOUNT),
+  tenderFeesAmount: formatCurrency(details?.REMAINING_PROVISION),
+  proposalAvailableFunds: "",
+  isOfficerApproved: "true",
+  isFundsAvailable: "true",
+  finalDecision: "approved",
+  rejectionReason: "",
+  aoName:
+    details?.VAR_BUDGETPROVISION_AONAME ||
+    details?.VAR_BUDGETPROVISION_AUTHBY ||
+    user?.userName ||
+    "",
+  designation:
+    details?.VAR_BUDGETPROVISION_AODESIG ||
+    "",
+};
 
   const handleSave = async (values) => {
     if (isSubmitting) return;
@@ -211,15 +211,11 @@ const FrmAuthorizeMst = () => {
       }
 
       const pdfValues = {
-        registerNumber:
-          latest?.VAR_BUDGETPROVISION_BUDGETNO ||
-          details?.VAR_BUDGETPROVISION_BUDGETNO ||
-          "",
-        currentDate:
-          latest?.DAT_BUDGETPROVISION_INSDATE ||
-          details?.DAT_BUDGETPROVISION_INSDATE ||
-          "",
+        registerNumber: latest?.VAR_BUDGETPROVISION_BUDGETNO || "",
+        currentDate: latest?.DAT_BUDGETPROVISION_INSDATE || "",
         finalDecision: values.finalDecision,
+        fisibleFlag: values.finalDecision === "approved" ? "A" : "R",
+
         departmentName: values.departmentName,
         workName: values.workName,
         workType: values.workType,
@@ -227,10 +223,15 @@ const FrmAuthorizeMst = () => {
         requiredFunds: values.requiredFunds,
         accountHead: values.accountHead,
         isAccountHeadApproved: values.isAccountHeadApproved,
-        estimatedExpenditure: values.estimatedExpenditure,
-        tenderAmount: values.tenderAmount,
-        requiredTenderAmount: values.requiredTenderAmount,
-        tenderFeesAmount: values.tenderFeesAmount,
+
+        savedProvision: latest?.SAVED_PROVISION ?? "",
+        savedRemaining: latest?.SAVED_REMAINING ?? "",
+        savedTotalRemaining: latest?.SAVED_TOTAL_REMAINING ?? "",
+        accountProvision: latest?.ACCOUNT_PROVISION ?? "",
+        workProvision: latest?.WORK_PROVISION ?? "",
+        availableBalance: latest?.AVAILABLE_BALANCE ?? "",
+        remainingProvision: latest?.REMAINING_PROVISION ?? "",
+
         rejectionReason: values.rejectionReason,
         aoName: values.aoName,
         designation: values.designation,
