@@ -105,8 +105,7 @@ const BudgetProvisionListDMC = () => {
     return (
       row.VAR_BUDGETPROVISION_WORKNAME?.toLowerCase().includes(q) ||
       row.VAR_BUDGETPROVISION_BUDGETNO?.toLowerCase().includes(q) ||
-      row.NUM_BUDGETPROVISION_ID?.toString().includes(q) ||
-      row.TOTAL_AMOUNT?.toLowerCase().includes(q)
+      row.NUM_BUDGETPROVISION_ID?.toString().includes(q)
     );
   });
 
