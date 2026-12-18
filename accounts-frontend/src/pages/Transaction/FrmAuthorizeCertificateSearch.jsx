@@ -21,7 +21,6 @@ const FrmAuthorizeCertificateSearch = () => {
   const [registerNo, setRegisterNo] = useState("");
   const [isSearching, setIsSearching] = useState(false);
 
-  // Resolve approved/rejected from whatever the DB returns
   const resolveFinalDecision = (item) => {
     const outcome = String(item.VAR_BUDGETPROVISION_FINALOUTCOME || "")
       .trim()
@@ -82,7 +81,6 @@ const FrmAuthorizeCertificateSearch = () => {
         reqHeaders.Authorization = `Bearer ${currentToken}`;
       }
 
-      // 1. Search by budget/register number in the same table the procedure writes to
       const res = await axios.post(
         `${BASE_URL}/api/BudgetProvisionListDMC/getByRegisterNo`,
         {
@@ -91,8 +89,6 @@ const FrmAuthorizeCertificateSearch = () => {
         },
         { headers: reqHeaders }
       );
-
-      console.log("📥 API Response getByRegisterNo:", res.data);
 
       const resPayload = res.data?.data;
       const item = resPayload?.data || resPayload?.list?.[0];
@@ -106,73 +102,39 @@ const FrmAuthorizeCertificateSearch = () => {
         return;
       }
 
-      console.log("ROW KEYS:", Object.keys(item));
-      console.log("FINAL DECISION RAW:", {
-        outcome: item.VAR_BUDGETPROVISION_FINALOUTCOME,
-        flag: item.VAR_BUDGETPROVISION_FISIBLEFLAG,
-        fallback: item.VAR_FINAL_DECISION,
-      });
-
-      // 2. Map real DB columns to the PDF helper's expected field names
       const certificateData = {
         registerNumber:
-          item.VAR_BUDGETPROVISION_BUDGETNO ||
-          item.VAR_REGISTER_NO ||
-          trimmedNo,
-        currentDate:
-          item.DAT_BUDGETPROVISION_INSDATE || item.DATE_ENTRY || "",
-        departmentName:
-          item.DEPTNAME ||
-          item.DEPT_MARNAME ||
-          item.VAR_DEPARTMENT_NAME ||
-          "",
-        workName:
-          item.VAR_BUDGETPROVISION_WORKNAME || item.VAR_WORK_NAME || "",
-        workType: item.VAR_WORKTYPE_NAME || item.VAR_WORK_TYPE || "",
-        proposalNo: item.ZONENAMES || item.NUM_PROPOSAL_NO || "",
-        requiredFunds:
-          item.NUM_BUDGETPROVISION_REQAMOUNT ??
-          item.NUM_REQUIRED_FUNDS ??
-          "",
-        accountHead:
-          item.VAR_BUDGETPROVISION_REQACCNO || item.VAR_ACCOUNT_HEAD || "",
+          item.VAR_BUDGETPROVISION_BUDGETNO || trimmedNo,
+        currentDate: item.DAT_BUDGETPROVISION_INSDATE || "",
+
+        departmentName: item.DEPTNAME || item.DEPT_MARNAME || "",
+        workName: item.VAR_BUDGETPROVISION_WORKNAME || "",
+        workType: item.VAR_WORKTYPE_NAME || "",
+        proposalNo: item.ZONENAMES || "",
+
+        requiredFunds: item.NUM_BUDGETPROVISION_REQAMOUNT ?? "",
+        accountHead: item.VAR_BUDGETPROVISION_REQACCNO || "",
         isAccountHeadApproved:
           item.VAR_BUDGETPROVISION_BHD_ELIGIBLE === "Y"
             ? "हो"
             : item.VAR_BUDGETPROVISION_BHD_ELIGIBLE === "N"
             ? "नाही"
-            : item.VAR_IS_ACCOUNT_HEAD_APPROVED || "",
-        estimatedExpenditure:
-          item.NUM_BUDGETPROVISION_PROVAMOUNT ??
-          item.NUM_ESTIMATED_EXP ??
-          "",
-        tenderAmount:
-          item.NUM_BUDGETPROVISION_REMAMOUNT ??
-          item.NUM_TENDER_AMOUNT ??
-          "",
-        requiredTenderAmount:
-          item.NUM_BUDGETPROVISION_REQAMOUNT ??
-          item.NUM_REQUIRED_TENDER_AMOUNT ??
-          "",
-        tenderFeesAmount:
-          item.NUM_BUDGETPROVISION_TOTREMAMOUNT ??
-          item.NUM_TENDER_FEES_AMOUNT ??
-          "",
-        rejectionReason:
-          item.VAR_BUDGETPROVISION_NOTFISIBLEREASON ||
-          item.VAR_REJECTION_REASON ||
-          "",
+            : "",
+
+        savedProvision: item.SAVED_PROVISION ?? "",
+        savedRemaining: item.SAVED_REMAINING ?? "",
+        savedTotalRemaining: item.SAVED_TOTAL_REMAINING ?? "",
+        accountProvision: item.ACCOUNT_PROVISION ?? "",
+        workProvision: item.WORK_PROVISION ?? "",
+        availableBalance: item.AVAILABLE_BALANCE ?? "",
+        remainingProvision: item.REMAINING_PROVISION ?? "",
+
+        rejectionReason: item.VAR_BUDGETPROVISION_NOTFISIBLEREASON || "",
         finalDecision: resolveFinalDecision(item),
-        aoName:
-          item.VAR_BUDGETPROVISION_AONAME ||
-          item.VAR_BUDGETPROVISION_AUTHBY ||
-          item.VAR_AO_NAME ||
-          "",
-        designation:
-          item.VAR_BUDGETPROVISION_AODESIG || item.VAR_DESIGNATION || "",
+        aoName: item.VAR_BUDGETPROVISION_AONAME || "",
+        designation: item.VAR_BUDGETPROVISION_AODESIG || "",
       };
 
-      // 3. Generate PDF from the same helper used on submit
       const pdfRes = await axios.post(
         `${BASE_URL}/api/BudgetProvisionListDMC/generateCertificatePdf`,
         {

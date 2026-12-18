@@ -26,14 +26,27 @@ const formatDate = (dateVal) => {
 
 const AuthorizeCertificatePDFHelper = async ({ values, ulbInfo }) => {
   try {
-    const isApproved = values.finalDecision === "approved";
+    const rawDecision = String(values.finalDecision || "")
+      .trim()
+      .toLowerCase();
+    const flag = String(values.fisibleFlag || "")
+      .trim()
+      .toUpperCase();
+
+    const isApproved =
+      rawDecision === "approved" ||
+      rawDecision === "accept" ||
+      rawDecision === "a" ||
+      flag === "A";
 
     const htmlData = {
       corporationName: ulbInfo?.ABC_MUNICIPAL_TEXT || "धुळे महानगरपालिका",
 
       registerNumber: values.registerNumber || "",
 
-      currentDate: formatDate(values.currentDate) || new Date().toLocaleDateString("en-GB"),
+      currentDate:
+        formatDate(values.currentDate) ||
+        new Date().toLocaleDateString("en-GB"),
 
       isApproved,
 
@@ -45,10 +58,13 @@ const AuthorizeCertificatePDFHelper = async ({ values, ulbInfo }) => {
       accountHead: values.accountHead || "",
       isAccountHeadApproved: values.isAccountHeadApproved || "",
 
-      estimatedExpenditure: formatCurrency(values.estimatedExpenditure),
-      tenderAmount: formatCurrency(values.tenderAmount),
-      requiredTenderAmount: formatCurrency(values.requiredTenderAmount),
-      tenderFeesAmount: formatCurrency(values.tenderFeesAmount),
+      savedProvision: formatCurrency(values.savedProvision),
+      savedRemaining: formatCurrency(values.savedRemaining),
+      savedTotalRemaining: formatCurrency(values.savedTotalRemaining),
+      accountProvision: formatCurrency(values.accountProvision),
+      workProvision: formatCurrency(values.workProvision),
+      availableBalance: formatCurrency(values.availableBalance),
+      remainingProvision: formatCurrency(values.remainingProvision),
 
       rejectionReason: values.rejectionReason || "-",
 
