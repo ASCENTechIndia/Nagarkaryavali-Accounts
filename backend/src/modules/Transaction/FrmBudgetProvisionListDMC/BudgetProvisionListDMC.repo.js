@@ -160,25 +160,31 @@ async function saveBudgetProvisionRepo(data) {
 
 async function getBudgetProvisionAuthListRepo({ulbId}) {
   const sql = `
-    SELECT
+     SELECT
         num_budgetprovision_id,
         num_budgetprovision_ulbid,
         num_budgetprovision_deptid,
         var_budgetprovision_workname,
         num_budgetprovision_workid,
-        num_budgetprovision_reqamount,
+        num_budgetprovision_reqamount AS REQ_AMOUNT,
         var_budgetprovision_reqaccno,
         var_budgetprovision_reqglcode,
-        num_budgetprovision_provamount,
-        num_budgetprovision_remamount,
-        num_budgetprovision_totremamount,
+        num_budgetprovision_provamount  AS ACCOUNT_PROVISION,
+        NVL(num_budgetprovision_provamount, 0)
+            - NVL(b.workprovision, 0) AS AVAILABLE_BALANCE,
+        NVL(num_budgetprovision_provamount, 0)
+            - NVL(b.workprovision, 0)
+            - NVL(num_budgetprovision_reqamount , 0) AS TOTAL_AMOUNT,
         var_budgetprovision_bhd_eligible,
         var_budgetprovision_budgetno,
         var_budgetprovision_authflag,
         var_budgetprovision_insby,
         dat_budgetprovision_insdate,
-        var_budgetprovision_authby
+        var_budgetprovision_authby,
+        b.workprovision AS WORK_PROVISION
     FROM aoms_budgetprovision_mas
+    INNER JOIN VW_BALANCEAMOUNT b ON
+    b.accno = var_budgetprovision_reqaccno AND b.ulbid = num_budgetprovision_ulbid
     WHERE UPPER(var_budgetprovision_authflag) = 'P' AND num_budgetprovision_ulbid = :ulbId
     ORDER BY num_budgetprovision_id DESC
   `;
@@ -190,67 +196,104 @@ async function getBudgetProvisionAuthListRepo({ulbId}) {
   return result.rows;
 }
 
-async function getBudgetProvisionAuthDetailsRepo({ budgetProvisionId, registerNumber }) {
+async function getBudgetProvisionAuthDetailsRepo({
+  budgetProvisionId,
+  registerNumber
+}) {
+  const whereClause =
+    budgetProvisionId != null
+      ? "P.NUM_BUDGETPROVISION_ID = :budgetProvisionId"
+      : "P.VAR_BUDGETPROVISION_BUDGETNO = :registerNumber";
 
-  const whereClause = budgetProvisionId
-    ? "num_budgetprovision_id = :budgetProvisionId"
-    : "var_budgetprovision_budgetno = :registerNumber";
+  if (budgetProvisionId == null && !registerNumber) {
+    throw new Error("Budget Provision ID or Register Number is required");
+  }
 
   const sql = `
-   select num_budgetprovision_id,
-            num_budgetprovision_ulbid,
-            num_budgetprovision_deptid,
-            var_dept_marname dept_marname,
-            var_dept_engname deptname,
-            var_budgetprovision_workname,
-            var_worktype_name,
-            num_budgetprovision_workid,
-            num_budgetprovision_reqamount,
-            var_budgetprovision_reqaccno,
-            var_budgetprovision_reqglcode,
-            num_budgetprovision_ProvAmount,
-            num_budgetprovision_RemAmount,
-            num_budgetprovision_TotRemAmount,
-            var_budgetprovision_bhd_eligible,
-            var_budgetprovision_budgetno,
-            var_budgetprovision_insby,
-            dat_budgetprovision_insdate,
-            var_budgetprovision_Authby ,
-            var_budgetprovision_aoname,
-            var_budgetprovision_aodesig,
-            var_budgetprovision_fisibleflag,
-            var_budgetprovision_finaloutcome,
-            var_budgetprovision_notfisiblereason,
-            var_budgetprovision_abhipray,
-            zonenames
-   from aoms_budgetprovision_mas 
-   inner join admins.aoms_dept_mas on num_dept_id = num_budgetprovision_deptid
-   inner join AOAC_WORKTYPE_MAS on num_worktype_id = num_budgetprovision_workid
-   left join (
-   SELECT num_budgetprovzone_provid,
-       var_budgetprovzone_budgetno,
-       LISTAGG(var_budgetprovzone_zonename, ', ')
-           WITHIN GROUP (ORDER BY num_budgetprovzone_zoneid) AS zonenames
-FROM aoms_budgetprovisionzone_det
-GROUP BY num_budgetprovzone_provid,
-         var_budgetprovzone_budgetno 
-   ) on  num_budgetprovision_id=num_budgetprovzone_provid 
-    and var_budgetprovision_budgetno=var_budgetprovzone_budgetno
-   where ${whereClause}
-   --num_budgetprovision_id = :budgetProvisionId
+    SELECT
+        P.NUM_BUDGETPROVISION_ID,
+        P.NUM_BUDGETPROVISION_ULBID,
+        P.NUM_BUDGETPROVISION_DEPTID,
+        P.VAR_BUDGETPROVISION_WORKNAME,
+        P.VAR_BUDGETPROVISION_BUDGETNO,
+
+        P.NUM_BUDGETPROVISION_REQAMOUNT,
+        P.VAR_BUDGETPROVISION_REQACCNO,
+        P.VAR_BUDGETPROVISION_REQGLCODE,
+
+        P.NUM_BUDGETPROVISION_PROVAMOUNT AS SAVED_PROVISION,
+        P.NUM_BUDGETPROVISION_REMAMOUNT AS SAVED_REMAINING,
+        P.NUM_BUDGETPROVISION_TOTREMAMOUNT AS SAVED_TOTAL_REMAINING,
+
+        NVL((
+            SELECT SUM(M.NUM_BUDGETACCMAP_BUDGETPROV)
+            FROM AOAC_BUDGETACCMAP_DET M
+            INNER JOIN AOAC_ACCMASTER_DEF A
+                ON A.NUM_ACCMASTER_ACCNO = M.NUM_BUDGETACCMAP_ACCOUNTNO
+               AND A.NUM_ACCMASTER_GLCODE = M.NUM_BUDGETACCMAP_GLCODE
+               AND A.NUM_ACCMASTER_ULBID = M.NUM_BUDGETACCMAP_ULBID
+            WHERE M.NUM_BUDGETACCMAP_ULBID = P.NUM_BUDGETPROVISION_ULBID
+              AND M.NUM_BUDGETACCMAP_ACCOUNTNO = P.VAR_BUDGETPROVISION_REQACCNO
+              AND M.NUM_BUDGETACCMAP_GLCODE = P.VAR_BUDGETPROVISION_REQGLCODE
+              AND M.NUM_BUDGETACCMAP_BUDGETPROV > 0
+        ), 0) AS ACCOUNT_PROVISION,
+
+        NVL((
+            SELECT MAX(B.WORKPROVISION)
+            FROM VW_BALANCEAMOUNT B
+            WHERE B.ACCNO = P.VAR_BUDGETPROVISION_REQACCNO
+              AND B.ULBID = P.NUM_BUDGETPROVISION_ULBID
+        ), 0) AS WORK_PROVISION,
+
+        NVL((
+            SELECT SUM(M.NUM_BUDGETACCMAP_BUDGETPROV)
+            FROM AOAC_BUDGETACCMAP_DET M
+            WHERE M.NUM_BUDGETACCMAP_ULBID = P.NUM_BUDGETPROVISION_ULBID
+              AND M.NUM_BUDGETACCMAP_ACCOUNTNO = P.VAR_BUDGETPROVISION_REQACCNO
+              AND M.NUM_BUDGETACCMAP_GLCODE = P.VAR_BUDGETPROVISION_REQGLCODE
+              AND M.NUM_BUDGETACCMAP_BUDGETPROV > 0
+        ), 0)
+        -
+        NVL((
+            SELECT MAX(B.WORKPROVISION)
+            FROM VW_BALANCEAMOUNT B
+            WHERE B.ACCNO = P.VAR_BUDGETPROVISION_REQACCNO
+              AND B.ULBID = P.NUM_BUDGETPROVISION_ULBID
+        ), 0) AS AVAILABLE_BALANCE,
+
+        NVL((
+            SELECT SUM(M.NUM_BUDGETACCMAP_BUDGETPROV)
+            FROM AOAC_BUDGETACCMAP_DET M
+            WHERE M.NUM_BUDGETACCMAP_ULBID = P.NUM_BUDGETPROVISION_ULBID
+              AND M.NUM_BUDGETACCMAP_ACCOUNTNO = P.VAR_BUDGETPROVISION_REQACCNO
+              AND M.NUM_BUDGETACCMAP_GLCODE = P.VAR_BUDGETPROVISION_REQGLCODE
+              AND M.NUM_BUDGETACCMAP_BUDGETPROV > 0
+        ), 0)
+        -
+        NVL((
+            SELECT MAX(B.WORKPROVISION)
+            FROM VW_BALANCEAMOUNT B
+            WHERE B.ACCNO = P.VAR_BUDGETPROVISION_REQACCNO
+              AND B.ULBID = P.NUM_BUDGETPROVISION_ULBID
+        ), 0)
+        -
+        NVL(P.NUM_BUDGETPROVISION_REQAMOUNT, 0)
+        AS REMAINING_PROVISION
+
+    FROM AOMS_BUDGETPROVISION_MAS P
+    WHERE ${whereClause}
   `;
 
-  const binds = budgetProvisionId
-    ? { budgetProvisionId }
-    : { registerNumber };
-
-  // const result = await executeQuery(sql, {
-  //   budgetProvisionId
-  // });
+  const binds =
+    budgetProvisionId != null
+      ? { budgetProvisionId }
+      : { registerNumber };
 
   const result = await executeQuery(sql, binds);
 
-  if (!result.success) throw new Error(result.error);
+  if (!result.success) {
+    throw new Error(result.error);
+  }
 
   return result.rows;
 }

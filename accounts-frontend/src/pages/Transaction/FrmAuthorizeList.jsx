@@ -108,7 +108,7 @@ const FrmAuthorizeList = () => {
       row.VAR_BUDGETPROVISION_WORKNAME?.toLowerCase().includes(q) ||
       row.VAR_BUDGETPROVISION_BUDGETNO?.toLowerCase().includes(q) ||
       row.NUM_BUDGETPROVISION_ID?.toString().includes(q) ||
-      row.VAR_BUDGETPROVISION_REQACCNO?.toLowerCase().includes(q)
+      row.TOTAL_AMOUNT?.toLowerCase().includes(q)
     );
   });
 
@@ -134,14 +134,14 @@ const FrmAuthorizeList = () => {
           ),
           workName: row.VAR_BUDGETPROVISION_WORKNAME || "",
           budgetNumber: row.VAR_BUDGETPROVISION_BUDGETNO || "",
-          reqAmount: formatCurrency(row.NUM_BUDGETPROVISION_REQAMOUNT),
-          provAmount: formatCurrency(row.NUM_BUDGETPROVISION_PROVAMOUNT),
-          remAmount: formatCurrency(row.NUM_BUDGETPROVISION_REMAMOUNT),
-          totRemAmount: formatCurrency(row.NUM_BUDGETPROVISION_TOTREMAMOUNT),
+          reqAmount: formatCurrency(row.REQ_AMOUNT),
+          provAmount: formatCurrency(row.ACCOUNT_PROVISION),
+          remAmount: formatCurrency(row.AVAILABLE_BALANCE),
+          totRemAmount: formatCurrency(row.TOTAL_AMOUNT),
           status: (
-            <span className={`${row.NUM_BUDGETPROVISION_TOTREMAMOUNT > 0 ? "text-yellow-500 sm:bg-yellow-100"
+            <span className={`${row.TOTAL_AMOUNT > 0 ? "text-yellow-500 sm:bg-yellow-100"
             : "text-red-500 sm:bg-red-100"} sm:px-5 sm:py-1 sm:rounded-md`}>
-              {row.NUM_BUDGETPROVISION_TOTREMAMOUNT > 0 ? "Pending" : "Rejected"}
+              {row.TOTAL_AMOUNT > 0 ? "Pending" : "Rejected"}
             </span>
           )
         }));
