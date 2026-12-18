@@ -451,7 +451,7 @@ const BudgetProvisionMstDMC = () => {
       {({ values, handleChange, setFieldValue }) => {
 
         const totalProvision = accountProvision || 0;
-        const availableBalance = workProvision || 0;
+        const availableBalance = (accountProvision - workProvision) || 0;
         const requiredAmt = parseFloat(values.requiredAmount) || 0;
         const remainingProvision = availableBalance - requiredAmt;
         const isInsufficient = Boolean(values.budgetHead) && remainingProvision < 0;
