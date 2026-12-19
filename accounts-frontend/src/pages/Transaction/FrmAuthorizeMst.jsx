@@ -530,65 +530,60 @@ const FrmAuthorizeMst = () => {
                         नाही
                       </label>
                     </div>
-                  </div>
 
-                   
-                  <div className="pl-6">
                     <Label
                       text="अंतिम निर्णय"
                       className="text-sm font-semibold text-gray-800"
                     />
-                    <Select
-                      value={values.finalDecision}
-                      onValueChange={handleDecisionChange}
-                    >
-                      <SelectTrigger className="w-full border border-gray-300 rounded-md">
-                        <SelectValue placeholder="-- विकल्प निवडा --" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="approved">प्रस्ताव मान्य</SelectItem>
-                        <SelectItem value="rejected">प्रस्ताव अमान्य</SelectItem>
-                      </SelectContent>
-                    </Select>
+                    <div className="flex items-center gap-6">
+                      <label className="flex items-center gap-2 text-sm cursor-pointer">
+                        <input
+                          type="radio"
+                          name="finalDecision"
+                          value="approved"
+                          checked={values.finalDecision === "approved"}
+                          onChange={() => handleDecisionChange("approved")}
+                          className="accent-blue-900 w-4 h-4"
+                        />
+                        मान्य
+                      </label>
+                      <label className="flex items-center gap-2 text-sm cursor-pointer">
+                        <input
+                          type="radio"
+                          name="finalDecision"
+                          value="rejected"
+                          checked={values.finalDecision === "rejected"}
+                          onChange={() => handleDecisionChange("rejected")}
+                          className="accent-blue-900 w-4 h-4"
+                        />
+                        अमान्य
+                      </label>
+                    </div>
                     {isAnyRadioNo && (
-                      <p className="text-xs text-red-600 pt-1">
-                        एखादा पर्याय 'नाही' निवडल्यामुळे प्रस्ताव आपोआप अमान्य
+                      <p className="text-xs text-red-600 md:col-start-2">
+                        एखादा पर्याय &apos;नाही&apos; निवडल्यामुळे प्रस्ताव आपोआप अमान्य
                         मानला जाईल.
                       </p>
                     )}
                   </div>
 
-                   
-                  <div className="pl-6">
-                    <Label
-                      text={
-                        values.finalDecision === "rejected"
-                          ? "प्रस्ताव अमान्य करण्याचे कारण (आवश्यक)"
-                          : "प्रस्ताव अमान्य करण्याचे कारण"
-                      }
-                      className="text-sm font-semibold text-gray-800 whitespace-nowrap"
-                    />
-                    <textarea
-                      name="rejectionReason"
-                      value={values.rejectionReason}
-                      onChange={handleChange}
-                      rows={2}
-                      className={`w-full border rounded-md p-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-900 ${
-                        values.finalDecision === "rejected"
-                          ? "border-red-500"
-                          : "border-gray-300"
-                      }`}
-                    />
-                    {values.finalDecision === "rejected" &&
-                      (!values.rejectionReason ||
-                        values.rejectionReason.trim() === "") && (
-                        <p className="text-xs text-red-600 pt-1">
-                          कृपया अमान्य करण्याचे कारण प्रविष्ट करा.
-                        </p>
-                      )}
-                  </div>
+                  {values.finalDecision === "rejected" && (
+                    <div className="pl-6">
+                      <Label
+                        text="प्रस्ताव अमान्य करण्याचे कारण"
+                        className="text-sm font-semibold text-gray-800 whitespace-nowrap"
+                      />
+                      <textarea
+                        name="rejectionReason"
+                        value={values.rejectionReason}
+                        onChange={handleChange}
+                        rows={2}
+                        className={`w-full border rounded-md p-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-900 `}
+                        
+                      />
+                    </div>
+                  )}
 
-                   
                   <div className="grid grid-cols-1 md:grid-cols-7 gap-6 rounded-lg sm:pt-2 pl-6 whitespace-nowrap">
                     <Label
                       text="AO चे नाव"
@@ -601,7 +596,6 @@ const FrmAuthorizeMst = () => {
                     />
                   </div>
 
-                  
                   <div className="grid grid-cols-1 md:grid-cols-7 gap-6 rounded-lg sm:pt-2 pl-6 whitespace-nowrap">
                     <Label
                       text="पद"
@@ -614,14 +608,13 @@ const FrmAuthorizeMst = () => {
                     />
                   </div>
 
-                   
                   <div className="pt-2 flex justify-center gap-3">
                     <Button
                       type="submit"
                       className="bg-blue-900 hover:bg-blue-800 text-white"
                       disabled={isSubmitting}
                     >
-                      {isSubmitting ? "Saving..." : "Submit Information"}
+                      {isSubmitting ? "Saving..." : "माहिती सादर करा"}
                     </Button>
                     <Button
                       type="button"

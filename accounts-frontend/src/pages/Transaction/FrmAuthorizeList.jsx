@@ -80,7 +80,7 @@ const FrmAuthorizeList = () => {
   const headers = [
     "Select",
     "कामाचे नाव",
-    "Budget Number",
+    "अंदाजपत्रक क्रमांक",
     "आवश्यक रक्कम (₹)",
     "तरतूद रक्कम (₹)",
     "वापरलेली रक्कम (₹)",
@@ -91,7 +91,7 @@ const FrmAuthorizeList = () => {
   const keyMapping = {
     Select: "select",
     "कामाचे नाव": "workName",
-    "Budget Number": "budgetNumber",
+    "अंदाजपत्रक क्रमांक": "budgetNumber",
     "आवश्यक रक्कम (₹)": "reqAmount",
     "तरतूद रक्कम (₹)": "provAmount",
     "वापरलेली रक्कम (₹)": "remAmount",

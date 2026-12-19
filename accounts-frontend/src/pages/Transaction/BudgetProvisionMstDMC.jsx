@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from "react";
+import React, { useEffect, useState, useCallback, useRef } from "react";
 import { Formik, Form } from "formik";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
@@ -57,6 +57,10 @@ const BudgetProvisionMstDMC = () => {
   const [accountProvisionGlCode, setAccountProvisionGlCode] = useState(null);
   const [detailsLoading, setDetailsLoading] = useState(false);
   const [details, setDetails] = useState(null);
+
+  //
+  const [provisionLoaded, setProvisionLoaded] = useState(false);
+  const insufficientAlertShown = useRef(false);
 
   const budgetProvisionId = provisionData?.NUM_BUDGETPROVISION_ID ??
     provisionData?.num_budgetprovision_id ?? null;
@@ -200,6 +204,8 @@ const BudgetProvisionMstDMC = () => {
             fetchAccountProvision(accountNo),
             fetchWorkProvision(accountNo),
           ]);
+          //
+          setProvisionLoaded(true);
         }
       } catch (err) {
         console.error("Details fetch error:", err);
@@ -289,6 +295,8 @@ const BudgetProvisionMstDMC = () => {
       setSubmitting(false);
       return;
     }
+
+    
 
     setIsSubmitting(true);
 
@@ -454,15 +462,37 @@ const BudgetProvisionMstDMC = () => {
         const availableBalance = (accountProvision - workProvision) || 0;
         const requiredAmt = parseFloat(values.requiredAmount) || 0;
         const remainingProvision = availableBalance - requiredAmt;
-        const isInsufficient = Boolean(values.budgetHead) && remainingProvision < 0;
+        // const isInsufficient = Boolean(values.budgetHead) && remainingProvision < 0;
+        const isInsufficient = provisionLoaded && Boolean(values.budgetHead) && remainingProvision < 0;
 
+        //
+        if (isInsufficient && !insufficientAlertShown.current) {
+          insufficientAlertShown.current = true;
+          setTimeout(() => {
+            Swal.fire({
+              text: "तरतूद अपुरी आहे — हा प्रस्ताव आपोआप अमान्य होईल",
+              confirmButtonColor: "#1e3a8a",
+            });
+          }, 0);
+        }
+        if (!isInsufficient) {
+          insufficientAlertShown.current = false;
+        }
 
-        const handleBudgetHeadChange = (option) => {
+        const handleBudgetHeadChange = async (option) => {
           const accountNo = option?.value || "";
           setFieldValue("budgetHead", accountNo);
+
+          // 
+          setProvisionLoaded(false);
+          insufficientAlertShown.current = false;
+
           if (accountNo) {
-            fetchAccountProvision(accountNo);
-            fetchWorkProvision(accountNo);
+            await Promise.all([
+            fetchAccountProvision(accountNo),
+            fetchWorkProvision(accountNo),
+            ]);
+            setProvisionLoaded(true);
           } else {
             setAccountProvision(0);
             setAccountProvisionGlCode(null);
@@ -725,9 +755,10 @@ const BudgetProvisionMstDMC = () => {
                     <Button
                       type="submit"
                       className="bg-blue-900 hover:bg-blue-800 text-white"
-                      disabled={isSubmitting}
+                      // disabled={isSubmitting}
+                      disabled={isSubmitting || isInsufficient}
                     >
-                      Submit
+                      सादर करा
                     </Button>
                     <Button
                       type="button"
